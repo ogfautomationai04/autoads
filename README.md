@@ -24,7 +24,7 @@ Chụp từ bản chạy thật ngày 28/11/2026 (kho 408 ad, 281 ad thuộc ng�
 
 ![Dashboard – Dữ liệu Ads](docs/anh/04_du_lieu_ads.png)
 
-**Form chọn từ khoá** (http://localhost:5678/form/chon-tu-khoa): mỗi từ có nghĩa tiếng Việt, điểm và số ad phù hợp. Ô tick sẵn là danh sách đang dùng.
+**Form chọn từ khoá** (http://localhost:5678/form/chon-tu-khoa): mỗi từ có nghĩa tiếng Việt, điểm và số ad phù hợp. Ô tick sẵn là danh sách đang dùng. Mục "Từ khoá chung mới" là các từ máy tìm được trong nội dung ad.
 
 <img src="docs/anh/05_form_chon_tu_khoa.png" alt="Form chọn từ khoá" width="560">
 
@@ -38,7 +38,7 @@ Từ khoá (do người chọn) ─► SearchAPI (Meta Ad Library, country=KH, a
    ─► Puppeteer kiểm ID còn trên Ad Library và có phân phối ở Campuchia (tuần tự, ≥15 giây/ad)
    ─► DeepSeek phân loại: ngành, subcategory, nhu cầu, USP, hook, angle, giá, ưu đãi
    ─► kho ads_master.json ─► dashboard 360° HTML (+ Google Sheet nếu cấu hình)
-   ─► chấm điểm từ khoá ─► máy chọn sẵn top 20 ─► người tick chọn trên form ─► lượt quét sau
+   ─► chấm điểm từ khoá + AI tìm từ khoá chung mới ─► máy chọn sẵn top 20 ─► người tick chọn trên form ─► lượt quét sau
 ```
 
 ### 1.1 Tối ưu angle (lý lẽ bán hàng)
@@ -80,6 +80,12 @@ Từ khoá (do người chọn) ─► SearchAPI (Meta Ad Library, country=KH, a
   - Từ mới cần có ít nhất 2 ad phù hợp.
   - Từ đang dùng mà kho còn dưới 5 ad được giữ lại để đo tiếp.
   - Tối đa 30 đề xuất.
+- **Tìm từ khoá chung mới** (cùng lúc chấm điểm):
+  1. DeepSeek đọc 60 caption ad phù hợp (lấy đều theo subcategory, ưu tiên ad mới) và gợi ý tối đa 20 từ tìm kiếm chung chưa dùng: nhóm sản phẩm, thành phần, công dụng, vấn đề da/sức khoẻ. Không lấy tên thương hiệu, shop, giá.
+  2. Code kiểm bằng kho: chỉ giữ từ có trong caption của **≥ 3 ad phù hợp** và **≥ 60%** số ad chứa từ đó là ad phù hợp. Giữ tối đa 10 từ, xếp theo số ad phù hợp.
+  3. Máy **không tự chọn** từ mới (chưa thử trên Meta, tốn phí SearchAPI); chúng hiện ở mục riêng trên form.
+  - Chi phí khoảng $0.01 mỗi lượt. Lỗi AI thì bỏ qua bước này, phần chấm điểm vẫn chạy.
+  - Lưu ý: kho chỉ có ad tìm được bằng từ khoá cũ, nên số đếm là bằng chứng gián tiếp. Muốn biết từ mới tốt thật phải quét thử một lượt.
 - **Máy chọn sẵn top 20** và ghi vào `output/tu_khoa/keyword_chon.json`. Lượt quét sau đọc file này lúc chạy.
 - **Người tick chọn** trên form có link cố định **http://localhost:5678/form/chon-tu-khoa**:
   - Mỗi từ là một ô tick kèm **bản dịch tiếng Việt**, điểm và số ad phù hợp. Ô đã tick sẵn là danh sách đang dùng.

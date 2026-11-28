@@ -3,7 +3,7 @@
 const SEP = ' · ';
 const dx = $('Đề xuất (JSON)').first().json || {};
 let dangDung = ($('Lựa chọn hiện tại (JSON)').first().json.tu_khoa || []).map(String);
-const dich = $json.dich || {};
+const dich = { ...Object.fromEntries((dx.tu_moi || []).filter((r) => r.nghia).map((r) => [r.keyword, r.nghia])), ...($json.dich || {}) };
 // n8n tach gia tri tick san theo dau phay -> bo dau phay trong nhan
 const sach = (x) => String(x).replace(/,/g, ' /');
 const ten = (k) => sach(k) + (dich[k] && dich[k].toLowerCase() !== String(k).toLowerCase() ? ' — ' + sach(dich[k]) : '');
@@ -22,6 +22,9 @@ const fields = [
 ];
 if (sp.length) fields.push({ fieldLabel: 'Thêm tên sản phẩm / thương hiệu (tốn phí SearchAPI, chưa thử trên Meta)', fieldType: 'checkbox',
   fieldOptions: { values: sp.map((o) => ({ option: o })) } });
+const moi = (dx.tu_moi || []).map((r) => ten(r.keyword) + SEP + 'có trong ' + r.so_phu_hop + '/' + r.so_ad + ' ad phù hợp' + SEP + r.so_trang + ' Page');
+if (moi.length) fields.push({ fieldLabel: 'Từ khoá chung mới (máy tìm trong nội dung ad / chưa thử trên Meta / tốn phí SearchAPI)', fieldType: 'checkbox',
+  fieldOptions: { values: moi.map((o) => ({ option: o })) } });
 fields.push({ fieldLabel: 'Thêm từ khác (mỗi dòng 1 từ)', fieldType: 'textarea', requiredField: false });
 const luc = dx.luc ? new Date(dx.luc).toLocaleString('vi-VN', { timeZone: 'Asia/Phnom_Penh' }) : 'chưa có';
 return [{ json: {

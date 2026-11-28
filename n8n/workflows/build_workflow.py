@@ -170,11 +170,21 @@ def vong_lap_tu_khoa(w, src, x, y, kho_node):
     j1 = w.node("JSON top 20", "n8n-nodes-base.convertToFile", 1.1, x + 440, y - 160, {"operation": "toJson", "mode": "once", "options": {"format": True}})
     f1 = w.write_file("Ghi keyword_chon.json (máy)", x + 660, y - 160, TU_KHOA_FILE)
     w.link(md, j1); w.link(j1, f1)
-    # (2) ban de xuat: moi nhat (form doc) + theo luot (doi chieu)
-    j2 = w.node("JSON đề xuất", "n8n-nodes-base.convertToFile", 1.1, x + 220, y + 40, {"operation": "toJson", "mode": "once", "options": {"format": True}})
-    f2 = w.write_file("Ghi de_xuat_moi_nhat.json", x + 440, y - 20, TU_KHOA_DIR + "de_xuat_moi_nhat.json")
-    f3 = w.write_file("Lưu đề xuất theo lượt", x + 440, y + 120, "=" + TU_KHOA_DIR + "de_xuat_" + TS + ".json")
-    w.link(cd, j2); w.link(j2, f2); w.link(j2, f3)
+    # (2) tim tu khoa CHUNG moi: AI doc mau caption -> goi y; code dem bang chung trong kho (may khong tu chon)
+    tm = w.code("Tìm từ khoá mới", x + 220, y + 40, js("tu_khoa_moi_hoi.js").replace("__KHO_NODE__", kho_node))
+    ai = w.node("DeepSeek: gợi ý từ mới", "n8n-nodes-base.httpRequest", 4.2, x + 440, y + 40, {
+        "method": "POST", "url": "={{ $('Cấu hình').first().json.ai_base_url }}/chat/completions",
+        "authentication": "genericCredentialType", "genericAuthType": "httpBearerAuth",
+        "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.ai_body) }}",
+        "options": {"timeout": 120000}}, credentials=CRED_AI, retryOnFail=True, maxTries=2, waitBetweenTries=5000,
+        onError="continueRegularOutput")
+    km = w.code("Kiểm từ khoá mới", x + 660, y + 40, js("tu_khoa_moi_kiem.js").replace("__KHO_NODE__", kho_node))
+    w.link(cd, tm); w.link(tm, ai); w.link(ai, km)
+    # (3) ban de xuat: moi nhat (form doc) + theo luot (doi chieu)
+    j2 = w.node("JSON đề xuất", "n8n-nodes-base.convertToFile", 1.1, x + 880, y + 40, {"operation": "toJson", "mode": "once", "options": {"format": True}})
+    f2 = w.write_file("Ghi de_xuat_moi_nhat.json", x + 1100, y - 20, TU_KHOA_DIR + "de_xuat_moi_nhat.json")
+    f3 = w.write_file("Lưu đề xuất theo lượt", x + 1100, y + 120, "=" + TU_KHOA_DIR + "de_xuat_" + TS + ".json")
+    w.link(km, j2); w.link(j2, f2); w.link(j2, f3)
 
 
 def tao_prompt_ai(w, x, y, batching=False):

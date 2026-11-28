@@ -15,8 +15,10 @@ try {
     file = (Array.isArray(x) ? x[0] : x) || {};
   }
 } catch (e) { file = {}; }
-const dich = { ...CO_SAN, ...file };
 const dx = $('Đề xuất (JSON)').first().json || {};
+// nghia cua tu moi do AI ghi kem luc tim -> khong can dich lai
+const tuMoi = Object.fromEntries((dx.tu_moi || []).filter((r) => r.nghia).map((r) => [r.keyword, r.nghia]));
+const dich = { ...tuMoi, ...CO_SAN, ...file };
 const chon = $('Lựa chọn hiện tại (JSON)').first().json.tu_khoa || [];
 const tat_ca = [...new Set([...(dx.de_xuat || []).map((r) => r.keyword), ...chon, ...(dx.san_pham || []).map((r) => r.keyword)])];
 const KHMER = /[ក-៿]/;
