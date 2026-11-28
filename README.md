@@ -122,6 +122,49 @@ Workflow được sinh bằng `n8n/workflows/build_workflow.py` từ code trong 
 
 Gói $40 có 10.000 request, trong khi cách chạy hiện tại chỉ dùng khoảng 400–1.300 request mỗi tháng. Vì vậy thêm từ khoá gần như không tốn thêm tiền; giới hạn thật là **thời gian**.
 
+### 3.4 Nếu thay DeepSeek bằng 2 model Claude (Haiku, Sonnet)
+
+Đơn giá API trực tiếp của Anthropic (USD cho 1 triệu token):
+
+| Model | Token vào | Token ra | Đọc từ cache |
+|---|---|---|---|
+| Claude Haiku 5.5 (`claude-haiku-5-5`) | $0.10 *(prompt ≤100K token; trên mức đó $0.50)* | $0.50 *(trên 100K: $2.50)* | – |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`) | $2.00 | $10.00 | $0.10 |
+| *So sánh: DeepSeek hiện dùng* | *$0.30* | *$1.20* | – |
+
+**Chi phí mỗi ad (ước tính):**
+- Lượng token lấy theo số đo thật của DeepSeek: phân loại đầy đủ hằng ngày khoảng 3.200 token vào và 430 token ra; chỉ gán angle khoảng 2.200 vào và 225 ra.
+- **Hai điểm có thể làm số thật khác:**
+  - Bộ đếm token của Claude khác DeepSeek, nhất là với chữ Khmer, nên số token thật có thể cao hơn. Cần đo bằng `count_tokens` trước khi chốt.
+  - Cả hai model mặc định có bật "suy nghĩ", và token suy nghĩ tính phí như token ra. Cột "có suy nghĩ" tính thêm khoảng 500 token ra mỗi ad.
+
+| Việc | Haiku 5.5 | Sonnet 5.5 | Haiku + Sonnet (check chéo) | DeepSeek (đang dùng) |
+|---|---|---|---|---|
+| Phân loại 1 ad, không suy nghĩ | $0.0005 | $0.011 | $0.011 | $0.0013 (đo thật) |
+| Phân loại 1 ad, có suy nghĩ | $0.0008 | $0.016 | $0.017 | – |
+| Gán lại angle cho 281 ad trong kho | khoảng $0.10 | khoảng $1.90 | khoảng $2.00 | khoảng $0.25 |
+| **Lượt quét 30 ad** | **$0.02–0.03** | **$0.32–0.48** | **$0.34–0.51** | $0.04 |
+| **Mỗi tháng** (30 ad/ngày = 900 ad) | **$0.5–0.7** | **$10–14** | **$10–15** | khoảng $2 |
+
+**Tổng chi phí mỗi tháng khi chạy hằng ngày** (đã cộng gói SearchAPI $40):
+
+| Phương án | Chi phí mỗi tháng |
+|---|---|
+| Chỉ Haiku | khoảng **$41** |
+| Chỉ Sonnet | khoảng **$50–54** |
+| Haiku + Sonnet check chéo mọi ad | khoảng **$50–55** |
+| DeepSeek (hiện tại) | khoảng $42 |
+
+**Cách giảm chi phí khi dùng Claude:**
+- **Tắt hoặc giảm suy nghĩ:** đây là việc phân loại ngắn nên đặt `effort: "low"`. Với Haiku 5.5 có thể tắt hẳn suy nghĩ ở mức effort `high` trở xuống; với Sonnet 5.5 dùng `thinking: {type: "between_tools"}`.
+- **Cache prompt:** codebook và hướng dẫn (khoảng 2.000 token) giống nhau ở mọi ad. Cache phần này giúp Sonnet chỉ tốn $0.10 thay vì $2 cho mỗi triệu token đó, giảm khoảng 35% chi phí mỗi ad.
+- **Batch API:** gán lại angle cho cả kho không cần kết quả ngay, nên chạy qua Message Batches để được **giảm 50%**.
+- **Check chéo có chọn lọc:** Haiku gán mọi ad, Sonnet chỉ chạy lại các ad trượt kiểm tự động (khoảng 10–20%). Theo ước tính, chi phí AI khoảng $1.5–3.5 mỗi tháng mà vẫn có lớp kiểm thứ hai.
+
+**Ghi chú:**
+- Lần gán 228 creative bằng Haiku và Sonnet trong dự án này chạy qua Claude Code, không tính phí theo API nên không có số liệu chi phí riêng. Bảng trên là chi phí nếu chạy qua API trong n8n.
+- Giá Claude ở trên là giá API trực tiếp của Anthropic. Qua Amazon Bedrock hay Google Vertex AI giá có thể khác.
+
 ---
 
 ## 4. Cài đặt và chạy
