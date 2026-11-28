@@ -1,0 +1,807 @@
+{
+ "id": "napDuLieuPocThu5",
+ "name": "TEST – Nạp POC 5 ad (thử AI)",
+ "nodes": [
+  {
+   "parameters": {},
+   "name": "Chạy tay",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    300
+   ],
+   "id": "n01"
+  },
+  {
+   "parameters": {
+    "jsCode": "// CAU HINH LUOT CHAY - sua o day truoc khi demo.\n// Gioi han da duoc phap che duyet (KE_HOACH_XIN_PHE_DUYET.md muc 3): tuan tu, >= 15 giay/request,\n// toi da 100 ID moi lan, dung ngay khi gap captcha / trang dang nhap.\nconst ngay = (d) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);\nreturn [{\n  json: {\n    // Demo: 2 tu khoa. Chay that: 11 tu khoa trong scripts/keywords.csv.\n    tu_khoa: ['collagen', 'សម្រស់'],\n    country: 'KH',\n    // Lay AD MOI: sap xep moi nhat truoc + chi lay ad tu ngay nay (SearchAPI: sort_by, start_date).\n    sap_xep: 'most_recent',\n    tu_ngay: ngay(2),              // hom kia -> du phong ad duoc Meta lap chi muc tre\n    so_trang_toi_da: 1,            // trang SearchAPI toi da / tu khoa (~30 ad/trang). Demo 1, chay that 3.\n    so_id_kiem_toi_da: 3,          // so ad dua qua Puppeteer + AI trong luot nay (demo nho)\n    gioi_han_cung_id: 100,         // tran da duyet, khong vuot du sua so_id_kiem_toi_da\n    // Google Sheet nhan bang tong hop: dan ID (doan giua /d/ va /edit trong link). De trong = bo qua.\n    google_sheet_id: '',\n    delay_giay: 15,                // >= 15 giay giua 2 request Ad Library (da duyet)\n    // AI: relay api.vilao.ai (giong lan chay POC 20/11). Doi sang API chinh thuc:\n    //   ai_base_url: 'https://api.deepseek.com', ai_model: 'deepseek-flash', ai_tat_thinking: true\n    ai_base_url: 'https://api.vilao.ai/v1',\n    ai_model: 'deepseek-v4.1-flash',\n    ai_tat_thinking: false,        // relay chua kiem tham so 'thinking' -> khong gui\n\n    // Gia (USD). searchapi.io/pricing (doc 25/11/2026): ban theo GOI thang; don gia $4/1.000 o goi Developer.\n    // AI: gia relay vilao CHUA BIET -> tam tinh theo gia DeepSeek chinh thuc (api-docs.deepseek.com, 25/11/2026, gio cao diem).\n    gia: {\n      searchapi_moi_1000_request: 4,\n      goi_searchapi: [               // [ten, so request/thang, USD/thang]\n        ['Developer', 10000, 40], ['Production', 35000, 100], ['BigData', 100000, 250], ['Scale', 250000, 500],\n      ],\n      deepseek_vao_moi_trieu_token: 0.30,\n      deepseek_ra_moi_trieu_token: 1.20,\n      puppeteer: 0,\n    },\n    // Gia dinh de uoc tinh chi phi thang o quy mo that (sua theo thuc te).\n    quy_mo_that: {\n      so_tu_khoa: 11,\n      trang_moi_tu_khoa_hang_ngay: 3,          // phuong an A: ad moi moi ngay, toi da 3 trang/tu khoa\n      request_quet_day_du_moi_luot: 1190,      // phuong an B/C: quet toan bo (do o POC 18/11)\n      ad_moi_can_ai_moi_ngay: 50,              // gia dinh: so ad tieng Khmer MOI moi ngay\n      token_vao_moi_ad_poc: 1122,              // do o POC 20/11\n      token_ra_moi_ad_poc: 316,\n    },\n    nguon_kho: 'poc_18_11',        // ad nap tu dot thu thap 18/11\n    so_ad_nap_toi_da: 5,\n    bat_dau: new Date().toISOString(),\n  },\n}];\n"
+   },
+   "name": "Cấu hình",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    300
+   ],
+   "id": "n02"
+  },
+  {
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "/home/node/.n8n-files/kho/ads_master.json",
+    "options": {}
+   },
+   "name": "Đọc kho ad",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    440,
+    300
+   ],
+   "id": "n03",
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Doc kho ad (n8n/output/kho/ads_master.json). Chua co file -> kho rong.\nlet ads = [];\ntry {\n  const it = $input.first();\n  if (it && it.binary && it.binary.data) {\n    const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\n    const d = JSON.parse(buf.toString('utf8'));\n    const o = Array.isArray(d) && d.length && d[0] && Array.isArray(d[0].ads) ? d[0] : d;\n    ads = Array.isArray(o) ? o : (o.ads || []);\n  }\n} catch (e) { ads = []; }\nreturn [{ json: { ads, so_ad_trong_kho: ads.length } }];\n"
+   },
+   "name": "Kho hiện tại",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    300
+   ],
+   "id": "n04"
+  },
+  {
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "/home/node/.n8n-files/evidence/B_searchapi/ads_B_searchapi.csv",
+    "options": {}
+   },
+   "name": "Đọc CSV POC (18/11)",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    880,
+    300
+   ],
+   "id": "n05"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Tach file CSV (co BOM, co xuong dong trong o) -> 1 item / dong.\nconst buf = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst text = buf.toString('utf8').replace(/^﻿/, '');\nconst rows = []; let row = [], f = '', q = false;\nfor (let i = 0; i < text.length; i++) {\n  const c = text[i];\n  if (q) { if (c === '\"') { if (text[i + 1] === '\"') { f += '\"'; i++; } else q = false; } else f += c; }\n  else if (c === '\"') q = true;\n  else if (c === ',') { row.push(f); f = ''; }\n  else if (c === '\\n') { row.push(f.replace(/\\r$/, '')); rows.push(row); row = []; f = ''; }\n  else f += c;\n}\nif (f || row.length) { row.push(f); rows.push(row); }\nconst [h, ...rest] = rows;\nreturn rest.filter((r) => r.length > 1).map((r) => ({ json: Object.fromEntries(h.map((k, i) => [k, r[i] ?? ''])) }));\n"
+   },
+   "name": "Tách CSV",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    300
+   ],
+   "id": "n06"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Cot CSV POC (evidence/B_searchapi/ads_B_searchapi.csv) -> ten truong dung chung. Bo BOM o ten cot dau.\nreturn $input.all().map((it) => {\n  const j = Object.fromEntries(Object.entries(it.json).map(([k, v]) => [k.replace(/^﻿/, ''), v]));\n  return { json: { ...j,\n    tu_khoa: j.keyword, thu_thap_luc: String(j.collected_at || '').slice(0, 10),\n    start_date: String(j.start_date || '').slice(0, 10), end_date: String(j.end_date || '').slice(0, 10),\n    is_active: String(j.is_active).toLowerCase(), verify_status: 'chua_kiem', o_cam: 'chua_kiem' } };\n});\n"
+   },
+   "name": "Chuẩn hoá ad POC",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    300
+   ],
+   "id": "n07"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Loc \"ad tieng Khmer\" (giong scripts/kh_filter.py) - KHONG tin rieng tham so country=KH cua nha cung cap.\n//  LOAI: landing page ten mien .vn (gom shopee.vn)\n//  LOAI: khong co dau hieu Khmer nao\n//  Dau hieu Khmer: chu Khmer trong ten Page/caption/CTA, ten mien .kh, chu Cambodia/Phnom Penh/..., so +855\nconst KH_SCRIPT = /[ក-៿᧠-᧿]/u;\nconst KH_LATIN = /\\bcambodia\\b|\\bphnom\\s*penh\\b|\\bsiem\\s*reap\\b|\\bsihanoukville\\b|\\bbattambang\\b|\\+\\s?855|\\b855[\\s.-]?\\d{2}/i;\nconst host = (u) => {\n  if (!u || u === 'N/A') return '';\n  try { return new URL(u.includes('//') ? u : 'http://' + u).hostname.toLowerCase(); } catch (e) { return ''; }\n};\nconst out = [];\nfor (const item of $input.all()) {\n  const a = item.json;\n  const txt = [a.page_name, a.body_text, a.cta_text].join(' ').replace(/N\\/A/g, ' ');\n  const h = host(a.link_url);\n  const sig = [];\n  if (KH_SCRIPT.test(txt)) sig.push('khmer_script');\n  if (h.endsWith('.kh')) sig.push('kh_domain');\n  if (KH_LATIN.test(txt)) sig.push('latin_cambodia_or_855');\n  let loc = 'keep';\n  if (h.endsWith('.vn')) loc = 'drop_vn_landing';\n  else if (!sig.length) loc = 'drop_no_khmer_signal';\n  if (loc === 'keep') out.push({ json: { ...a, dau_hieu_khmer: sig.join('|'), landing_host: h } });\n}\nreturn out;\n"
+   },
+   "name": "Lọc ad tiếng Khmer",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    300
+   ],
+   "id": "n08"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Bo ad DA CO trong kho (da kiem + da phan loai o luot truoc) -> chi ad MOI di qua Puppeteer + AI.\n// Ad cu van duoc ghi nhan \"lan cuoi thay\" o buoc Gop vao kho. Thay cho node loc trung cua n8n\n// (node do danh dau \"da thay\" TRUOC khi xu ly -> mat ad khi bi chan hoac vuot tran 100).\nconst kho = new Set(($('Kho hiện tại').first().json.ads || []).map((a) => String(a.ad_library_id)));\nconst moi = $input.all().filter((i) => i.json.ad_library_id && !kho.has(String(i.json.ad_library_id)));\nreturn moi;\n"
+   },
+   "name": "Bỏ ad đã có trong kho",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    300
+   ],
+   "id": "n09"
+  },
+  {
+   "parameters": {
+    "jsCode": "const n = Number($('Cấu hình').first().json.so_ad_nap_toi_da) || 400;\nreturn $input.all().slice(0, n);"
+   },
+   "name": "Giới hạn số ad nạp",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1980,
+    300
+   ],
+   "id": "n10"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Tao request cho DeepSeek (prompt giong het scripts/test_C_ai_filter.py).\nconst cfg = $('Cấu hình').first().json;\nconst SYSTEM = \"You classify Facebook ads from Cambodia for a market-research team that studies COSMETICS and DIETARY SUPPLEMENTS.\\nAd text may be Khmer, Vietnamese or English. Judge ONLY from the fields given. Never invent facts that are not in the text.\\n\\nrelevance (pick exactly one):\\n- \\\"relevant\\\": the ad promotes a consumer cosmetic / skincare / haircare / body-care product, OR a dietary / health / beauty supplement (collagen, vitamins, probiotics, digestive, joint, slimming supplement...) sold to consumers.\\n- \\\"borderline\\\": beauty devices or machines, beauty/medical clinics and treatments, perfume, nail products, B2B or wholesale sale of such goods (e.g. Alibaba listings), brand-awareness or event ads from a skincare brand.\\n- \\\"irrelevant\\\": everything else (cars, travel, electronics, audio, food/drink, clothing, general stores, services...). Words like \\\"serum\\\" or \\\"collagen\\\" used in a non-cosmetic context are irrelevant.\\n\\ncategory: \\\"my_pham\\\" | \\\"tpcn\\\" | \\\"khac\\\"\\nproduct_group: one of collagen, serum, skincare, lam_trang_da, tri_mun, chong_lao_hoa, cham_soc_toc, cham_soc_co_the, vitamin, probiotic, tieu_hoa, xuong_khop, giam_can, thiet_bi_lam_dep, nuoc_hoa, khac, or null\\ncontent_label: one of review, testimonial, gioi_thieu_cong_dung, khuyen_mai, tu_van, su_kien_thuong_hieu, khac\\ntext_quality: \\\"ok\\\" or \\\"suspect\\\" (suspect = empty, a template placeholder like {{...}}, or too short to judge)\\n\\ncong_dung: list of 0-3 benefit tags CLAIMED in the ad, chosen only from: lam_trang_sang_da, chong_lao_hoa, tri_mun_tham, duong_am, chong_nang, se_khit_lo_chan_long, giam_can_dang_dep, tang_suc_de_khang, tieu_hoa, xuong_khop, dep_da_tu_ben_trong, cham_soc_toc, phu_khoa_vung_kin, sinh_ly_noi_tiet, ngu_ngon_giam_stress, khac. Empty list if the ad claims no benefit.\\nthong_diep_chinh: the ad's main selling message written in VIETNAMESE, <=15 words, faithful to the text (translate Khmer/English; do not add claims that are not in the ad).\\nco_khuyen_mai: true if the ad mentions a discount, price cut, gift, free shipping or limited-time offer.\\nFor ads with category my_pham or tpcn ALSO fill the fields below (category khac: sub_category null, lists empty):\\nsub_category: the PRODUCT TYPE as exactly ONE subcategory code from the lists below. Return only the code that appears after the colon (e.g. \\\"collagen\\\", \\\"yen_sam_boi_bo\\\"), never a path and never the nganh/category part:\\n  my_pham/da_mat: sua_rua_mat, serum, kem_duong, tri_mun, trang_da_nam, chong_lao_hoa, chong_nang, mat_na, bo_duong_da\\n  my_pham/co_the: duong_the, trang_body, sua_tam, khu_mui, san_chac_tan_mo, ran_da\\n  my_pham/toc: dau_goi_xa, moc_toc, duong_toc, nhuom_toc\\n  my_pham/trang_diem: son, nen_che_khuyet_diem, mat_may_mi\\n  my_pham/vung_kin_nu: dung_dich_ve_sinh, hong_se_khit\\n  my_pham/rang_mieng: kem_danh_rang\\n  my_pham/my_pham_khac: nuoc_hoa, my_pham_khac\\n  tpcn/dep_tu_trong: collagen, trang_da_uong, dep_toc_mong\\n  tpcn/vitamin_khoang: vitamin_tong_hop, vitamin_don\\n  tpcn/tieu_hoa: men_vi_sinh, da_day, tao_bon_detox\\n  tpcn/xuong_khop: bo_khop, canxi_xuong\\n  tpcn/can_nang: giam_can, tang_can\\n  tpcn/sinh_ly_noi_tiet: sinh_ly_nam, noi_tiet_nu, phu_khoa_uong\\n  tpcn/suc_khoe_tong_quat: de_khang, yen_sam_boi_bo, gan_than, tim_mach_duong_huyet, nao_giac_ngu, mat\\n  tpcn/me_be: me_bau_sau_sinh, tre_em\\n  tpcn/tpcn_khac: tpcn_khac\\n  Ingredient-led supplements (collagen, glutathione) go under tpcn/dep_tu_trong. Pick by what the product IS, not by the benefit.\\nnhu_cau: list of 1-3 customer NEEDS the ad promises, codes only from: lam_trang_sang_da, mo_nam_tan_nhang, tri_mun_tham, chong_lao_hoa, duong_am_phuc_hoi, chong_nang, se_khit_lo_chan_long, giam_can_vong_eo, tang_can, san_chac_vong_1, tang_de_khang, cai_thien_tieu_hoa, giam_dau_xuong_khop, chong_rung_moc_toc, toc_mem_muot, tang_cuong_sinh_ly, can_bang_noi_tiet, vung_kin_sach_hong_khit, ngu_ngon_giam_stress, bo_gan_thai_doc, duong_huyet_huyet_ap, boi_bo_suc_khoe, phat_trien_tre_em, khu_mui, rang_trang_hoi_tho, khac\\ndoi_tuong: list of 1-2 target audiences, codes only from: phu_nu_tre, phu_nu_trung_nien, nam_gioi, me_bau_sau_sinh, tre_em, nguoi_cao_tuoi, chung\\npain_point: the customer problem the ad addresses, in VIETNAMESE, <=12 words, \\\"\\\" if none is stated.\\nten_san_pham: product name as written in the ad (keep original spelling), \\\"\\\" if not stated.\\nthuong_hieu: brand name if stated, \\\"\\\" if not.\\nusp: the product's main differentiating claim in VIETNAMESE, <=15 words, \\\"\\\" if none.\\nloai_usp: list of 1-2 codes from: thanh_phan_hoat_chat, nguon_goc_xuat_xu, chung_nhan_kiem_dinh, ket_qua_nhanh, tu_nhien_an_toan, cong_nghe_cong_thuc, chuyen_gia_bac_si, gia_tot, khong_co\\nangle: the main communication angle, one code from: ket_qua_cong_dung, noi_dau_van_de, thanh_phan, xuat_xu_uy_tin, an_toan_chung_nhan, uu_dai_gia, cam_xuc_tu_tin, bang_chung_xa_hoi, chuyen_gia, dip_le_qua_tang, khac\\nhook: the opening line / first sentence translated to VIETNAMESE, <=15 words.\\nloai_hook: one code from: cau_hoi, noi_dau, truoc_sau, uu_dai_gia, review_khach, chuyen_gia, nguoi_noi_tieng, so_lieu_cam_ket, khan_cap, ke_chuyen, gioi_thieu_san_pham, khac\\ngia: the selling price shown in the ad as a number (no symbols), null if no price is shown. If several prices, the main single-unit price.\\ngia_goc: the crossed-out / original price as a number if shown, else null.\\ntien_te: \\\"USD\\\" or \\\"KHR\\\" for gia, null if no price. $ = USD; ៛, រៀល, riel = KHR.\\nuu_dai: list of offer codes from: giam_gia, combo_mua_tang, qua_tang, freeship, gioi_han_thoi_gian, cod_kiem_hang, cam_ket_hoan_tien, khong_co (use [\\\"khong_co\\\"] if none).\\nOnly use what is in the ad text; never guess a price, brand or audience that is not stated or clearly implied.\\n\\nReturn ONLY one JSON object, no markdown, with exactly these keys:\\n{\\\"relevance\\\":..., \\\"category\\\":..., \\\"product_group\\\":..., \\\"is_b2b\\\":true|false, \\\"language\\\":\\\"km\\\"|\\\"vi\\\"|\\\"en\\\"|\\\"other\\\",\\n \\\"content_label\\\":..., \\\"text_quality\\\":..., \\\"confidence\\\":0.0-1.0, \\\"reason\\\":\\\"<=20 words\\\",\\n \\\"cong_dung\\\":[...], \\\"thong_diep_chinh\\\":\\\"...\\\", \\\"co_khuyen_mai\\\":true|false,\\n \\\"sub_category\\\":\\\"...\\\", \\\"nhu_cau\\\":[...], \\\"doi_tuong\\\":[...], \\\"pain_point\\\":\\\"...\\\", \\\"ten_san_pham\\\":\\\"...\\\", \\\"thuong_hieu\\\":\\\"...\\\", \\\"usp\\\":\\\"...\\\", \\\"loai_usp\\\":[...], \\\"angle\\\":\\\"...\\\", \\\"hook\\\":\\\"...\\\", \\\"loai_hook\\\":\\\"...\\\", \\\"gia\\\":number|null, \\\"gia_goc\\\":number|null, \\\"tien_te\\\":\\\"USD\\\"|\\\"KHR\\\"|null, \\\"uu_dai\\\":[...]}\";\nreturn $input.all().map((item) => {\n  const a = item.json;\n  let dom = '';\n  try { dom = a.link_url && a.link_url !== 'N/A' ? new URL(a.link_url).host : ''; } catch (e) { dom = ''; }\n  const user = JSON.stringify({ page_name: a.page_name, caption: String(a.body_text || '').slice(0, 1200),\n    cta: a.cta_text, landing_domain: dom || 'N/A', media_type: a.media_type });\n  return { json: { ...a, ai_body: {\n    model: cfg.ai_model, temperature: 0, stream: false,\n    max_tokens: cfg.ai_tat_thinking ? 1500 : 4000,   // POC qua relay: 1500 doi khi bi cat, phai tang 4000\n    response_format: { type: 'json_object' },\n    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: user }],\n    ...(cfg.ai_tat_thinking ? { thinking: { type: 'disabled' } } : {}),   // chi API chinh thuc\n  } } };\n});\n"
+   },
+   "name": "Tạo prompt AI",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    300
+   ],
+   "id": "n11"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Cấu hình').first().json.ai_base_url }}/chat/completions",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBearerAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.ai_body) }}",
+    "options": {
+     "timeout": 120000,
+     "batching": {
+      "batch": {
+       "batchSize": 5,
+       "batchInterval": 1000
+      }
+     }
+    }
+   },
+   "name": "DeepSeek: phân loại",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2420,
+    300
+   ],
+   "id": "n12",
+   "credentials": {
+    "httpBearerAuth": {
+     "id": "2dzE4IvBABVQUf8B",
+     "name": "deepseek"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Doc ket qua DeepSeek, gop vao ad goc.\n// Kiem va chuan hoa cac truong insight AI (sub_category, nhu cau, USP, hook, gia...). Gia tri ngoai danh muc -> bo, ghi vao phan_tich_loi.\n// SPEC sinh tu workflows/phan_tich_spec.py (mot nguon duy nhat).\nconst SPEC = {\"nganh\": {\"my_pham\": \"Mỹ phẩm\", \"tpcn\": \"TPCN\"}, \"cat\": {\"da_mat\": {\"nhan\": \"Chăm sóc da mặt\", \"nganh\": \"my_pham\"}, \"co_the\": {\"nhan\": \"Chăm sóc cơ thể\", \"nganh\": \"my_pham\"}, \"toc\": {\"nhan\": \"Chăm sóc tóc\", \"nganh\": \"my_pham\"}, \"trang_diem\": {\"nhan\": \"Trang điểm\", \"nganh\": \"my_pham\"}, \"vung_kin_nu\": {\"nhan\": \"Vệ sinh vùng kín (bôi ngoài)\", \"nganh\": \"my_pham\"}, \"rang_mieng\": {\"nhan\": \"Răng miệng\", \"nganh\": \"my_pham\"}, \"my_pham_khac\": {\"nhan\": \"Mỹ phẩm khác\", \"nganh\": \"my_pham\"}, \"dep_tu_trong\": {\"nhan\": \"Làm đẹp từ bên trong\", \"nganh\": \"tpcn\"}, \"vitamin_khoang\": {\"nhan\": \"Vitamin & khoáng chất\", \"nganh\": \"tpcn\"}, \"tieu_hoa\": {\"nhan\": \"Tiêu hoá\", \"nganh\": \"tpcn\"}, \"xuong_khop\": {\"nhan\": \"Xương khớp\", \"nganh\": \"tpcn\"}, \"can_nang\": {\"nhan\": \"Cân nặng, vóc dáng\", \"nganh\": \"tpcn\"}, \"sinh_ly_noi_tiet\": {\"nhan\": \"Sinh lý, nội tiết\", \"nganh\": \"tpcn\"}, \"suc_khoe_tong_quat\": {\"nhan\": \"Sức khoẻ tổng quát\", \"nganh\": \"tpcn\"}, \"me_be\": {\"nhan\": \"Mẹ & bé\", \"nganh\": \"tpcn\"}, \"tpcn_khac\": {\"nhan\": \"TPCN khác\", \"nganh\": \"tpcn\"}}, \"sub\": {\"sua_rua_mat\": {\"nhan\": \"Làm sạch, sữa rửa mặt\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"serum\": {\"nhan\": \"Serum, tinh chất\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"kem_duong\": {\"nhan\": \"Kem dưỡng da mặt\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"tri_mun\": {\"nhan\": \"Trị mụn\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"trang_da_nam\": {\"nhan\": \"Làm trắng, trị nám, tàn nhang\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"chong_lao_hoa\": {\"nhan\": \"Chống lão hoá\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"chong_nang\": {\"nhan\": \"Kem chống nắng\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"mat_na\": {\"nhan\": \"Mặt nạ\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"bo_duong_da\": {\"nhan\": \"Bộ / combo dưỡng da\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"duong_the\": {\"nhan\": \"Dưỡng thể, kem body\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"trang_body\": {\"nhan\": \"Làm trắng body\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"sua_tam\": {\"nhan\": \"Sữa tắm, xà phòng\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"khu_mui\": {\"nhan\": \"Khử mùi\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"san_chac_tan_mo\": {\"nhan\": \"Săn chắc, tan mỡ (bôi ngoài)\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"ran_da\": {\"nhan\": \"Trị rạn, thâm cơ thể\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"dau_goi_xa\": {\"nhan\": \"Dầu gội, dầu xả\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"moc_toc\": {\"nhan\": \"Mọc tóc, chống rụng\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"duong_toc\": {\"nhan\": \"Dưỡng, phục hồi tóc\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"nhuom_toc\": {\"nhan\": \"Nhuộm tóc\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"son\": {\"nhan\": \"Son môi\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"nen_che_khuyet_diem\": {\"nhan\": \"Nền, phấn, che khuyết điểm\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"mat_may_mi\": {\"nhan\": \"Mắt, mày, mi\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"dung_dich_ve_sinh\": {\"nhan\": \"Dung dịch vệ sinh\", \"cat\": \"vung_kin_nu\", \"nganh\": \"my_pham\"}, \"hong_se_khit\": {\"nhan\": \"Làm hồng, se khít\", \"cat\": \"vung_kin_nu\", \"nganh\": \"my_pham\"}, \"kem_danh_rang\": {\"nhan\": \"Kem đánh răng, trắng răng\", \"cat\": \"rang_mieng\", \"nganh\": \"my_pham\"}, \"nuoc_hoa\": {\"nhan\": \"Nước hoa\", \"cat\": \"my_pham_khac\", \"nganh\": \"my_pham\"}, \"my_pham_khac\": {\"nhan\": \"Khác\", \"cat\": \"my_pham_khac\", \"nganh\": \"my_pham\"}, \"collagen\": {\"nhan\": \"Collagen\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"trang_da_uong\": {\"nhan\": \"Viên uống trắng da\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"dep_toc_mong\": {\"nhan\": \"Viên uống đẹp tóc, móng\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"vitamin_tong_hop\": {\"nhan\": \"Vitamin tổng hợp\", \"cat\": \"vitamin_khoang\", \"nganh\": \"tpcn\"}, \"vitamin_don\": {\"nhan\": \"Vitamin / khoáng đơn (C, D, kẽm, sắt…)\", \"cat\": \"vitamin_khoang\", \"nganh\": \"tpcn\"}, \"men_vi_sinh\": {\"nhan\": \"Men vi sinh\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"da_day\": {\"nhan\": \"Dạ dày\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"tao_bon_detox\": {\"nhan\": \"Táo bón, detox, thải độc\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"bo_khop\": {\"nhan\": \"Bổ khớp, giảm đau khớp\", \"cat\": \"xuong_khop\", \"nganh\": \"tpcn\"}, \"canxi_xuong\": {\"nhan\": \"Canxi, chắc xương\", \"cat\": \"xuong_khop\", \"nganh\": \"tpcn\"}, \"giam_can\": {\"nhan\": \"Giảm cân\", \"cat\": \"can_nang\", \"nganh\": \"tpcn\"}, \"tang_can\": {\"nhan\": \"Tăng cân\", \"cat\": \"can_nang\", \"nganh\": \"tpcn\"}, \"sinh_ly_nam\": {\"nhan\": \"Sinh lý nam\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"noi_tiet_nu\": {\"nhan\": \"Nội tiết nữ\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"phu_khoa_uong\": {\"nhan\": \"Phụ khoa (uống)\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"de_khang\": {\"nhan\": \"Tăng đề kháng\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"yen_sam_boi_bo\": {\"nhan\": \"Yến sào, nhân sâm, bồi bổ\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"gan_than\": {\"nhan\": \"Gan, thận\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"tim_mach_duong_huyet\": {\"nhan\": \"Tim mạch, huyết áp, đường huyết\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"nao_giac_ngu\": {\"nhan\": \"Não, giấc ngủ, giảm stress\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"mat\": {\"nhan\": \"Mắt\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"me_bau_sau_sinh\": {\"nhan\": \"Mẹ bầu, sau sinh\", \"cat\": \"me_be\", \"nganh\": \"tpcn\"}, \"tre_em\": {\"nhan\": \"Trẻ em\", \"cat\": \"me_be\", \"nganh\": \"tpcn\"}, \"tpcn_khac\": {\"nhan\": \"Khác\", \"cat\": \"tpcn_khac\", \"nganh\": \"tpcn\"}}, \"nhu_cau\": {\"lam_trang_sang_da\": \"Làm trắng, sáng da\", \"mo_nam_tan_nhang\": \"Mờ nám, tàn nhang\", \"tri_mun_tham\": \"Trị mụn, thâm\", \"chong_lao_hoa\": \"Chống lão hoá, nếp nhăn\", \"duong_am_phuc_hoi\": \"Dưỡng ẩm, phục hồi da\", \"chong_nang\": \"Chống nắng\", \"se_khit_lo_chan_long\": \"Se khít lỗ chân lông\", \"giam_can_vong_eo\": \"Giảm cân, vòng eo\", \"tang_can\": \"Tăng cân\", \"san_chac_vong_1\": \"Săn chắc, nâng ngực\", \"tang_de_khang\": \"Tăng đề kháng\", \"cai_thien_tieu_hoa\": \"Cải thiện tiêu hoá\", \"giam_dau_xuong_khop\": \"Giảm đau, chắc xương khớp\", \"chong_rung_moc_toc\": \"Chống rụng, mọc tóc\", \"toc_mem_muot\": \"Tóc mềm mượt, phục hồi\", \"tang_cuong_sinh_ly\": \"Tăng cường sinh lý\", \"can_bang_noi_tiet\": \"Cân bằng nội tiết\", \"vung_kin_sach_hong_khit\": \"Vùng kín sạch, hồng, se khít\", \"ngu_ngon_giam_stress\": \"Ngủ ngon, giảm stress\", \"bo_gan_thai_doc\": \"Bổ gan, thải độc\", \"duong_huyet_huyet_ap\": \"Ổn định đường huyết, huyết áp\", \"boi_bo_suc_khoe\": \"Bồi bổ, phục hồi sức khoẻ\", \"phat_trien_tre_em\": \"Trẻ ăn ngon, cao lớn\", \"khu_mui\": \"Khử mùi cơ thể\", \"rang_trang_hoi_tho\": \"Răng trắng, hơi thở thơm\", \"khac\": \"Khác\"}, \"doi_tuong\": {\"phu_nu_tre\": \"Phụ nữ trẻ\", \"phu_nu_trung_nien\": \"Phụ nữ trung niên\", \"nam_gioi\": \"Nam giới\", \"me_bau_sau_sinh\": \"Mẹ bầu, sau sinh\", \"tre_em\": \"Trẻ em (qua cha mẹ)\", \"nguoi_cao_tuoi\": \"Người cao tuổi\", \"chung\": \"Không nhắm riêng nhóm nào\"}, \"loai_usp\": {\"thanh_phan_hoat_chat\": \"Thành phần, hoạt chất\", \"nguon_goc_xuat_xu\": \"Nguồn gốc, xuất xứ (Hàn, Nhật, Mỹ…)\", \"chung_nhan_kiem_dinh\": \"Chứng nhận, cấp phép\", \"ket_qua_nhanh\": \"Cam kết kết quả nhanh\", \"tu_nhien_an_toan\": \"Tự nhiên, an toàn, lành tính\", \"cong_nghe_cong_thuc\": \"Công nghệ, công thức độc quyền\", \"chuyen_gia_bac_si\": \"Chuyên gia / bác sĩ khuyên dùng\", \"gia_tot\": \"Giá tốt, giá trị\", \"khong_co\": \"Không nêu USP\"}, \"angle\": {\"ket_qua_cong_dung\": \"Kết quả, công dụng\", \"noi_dau_van_de\": \"Nỗi đau, vấn đề\", \"thanh_phan\": \"Thành phần\", \"xuat_xu_uy_tin\": \"Xuất xứ, uy tín thương hiệu\", \"an_toan_chung_nhan\": \"An toàn, chứng nhận\", \"uu_dai_gia\": \"Ưu đãi, giá\", \"cam_xuc_tu_tin\": \"Cảm xúc, tự tin, vẻ đẹp\", \"bang_chung_xa_hoi\": \"Bằng chứng xã hội (review, số người dùng)\", \"chuyen_gia\": \"Chuyên gia\", \"dip_le_qua_tang\": \"Dịp lễ, làm quà tặng\", \"khac\": \"Khác\"}, \"loai_hook\": {\"cau_hoi\": \"Câu hỏi\", \"noi_dau\": \"Nêu nỗi đau / vấn đề\", \"truoc_sau\": \"Kết quả trước – sau\", \"uu_dai_gia\": \"Ưu đãi, giá\", \"review_khach\": \"Review, cảm nhận khách\", \"chuyen_gia\": \"Chuyên gia nói\", \"nguoi_noi_tieng\": \"Người nổi tiếng, KOL\", \"so_lieu_cam_ket\": \"Con số, cam kết\", \"khan_cap\": \"Khẩn cấp, số lượng có hạn\", \"ke_chuyen\": \"Kể chuyện\", \"gioi_thieu_san_pham\": \"Giới thiệu sản phẩm thẳng\", \"khac\": \"Khác\"}, \"uu_dai\": {\"giam_gia\": \"Giảm giá\", \"combo_mua_tang\": \"Combo, mua X tặng Y\", \"qua_tang\": \"Quà tặng\", \"freeship\": \"Miễn phí giao hàng\", \"gioi_han_thoi_gian\": \"Giới hạn thời gian\", \"cod_kiem_hang\": \"Thanh toán khi nhận, kiểm hàng\", \"cam_ket_hoan_tien\": \"Cam kết hoàn tiền\", \"khong_co\": \"Không có ưu đãi\"}};\nconst KEYS_MOI = ['sub_category', 'category_2', 'nganh_lech', 'nhu_cau', 'doi_tuong', 'pain_point', 'ten_san_pham', 'thuong_hieu',\n  'usp', 'loai_usp', 'angle', 'hook', 'loai_hook', 'gia', 'gia_goc', 'tien_te', 'uu_dai', 'phan_tich_luc', 'phan_tich_loi'];\nfunction chuanHoaMoi(r, nganhCu) {\n  const loi = [];\n  const txt = (v, n) => String(v ?? '').replace(/\\s+/g, ' ').trim().slice(0, n);\n  const mot = (v, dict) => { v = txt(v, 60); if (!v) return ''; if (dict[v]) return v; loi.push(v); return dict.khac ? 'khac' : ''; };\n  const ds = (v, dict) => {\n    const a = (Array.isArray(v) ? v : String(v ?? '').split(/[|,]/)).map((s) => txt(s, 60)).filter(Boolean);\n    a.filter((x) => !dict[x]).forEach((x) => loi.push(x));\n    return [...new Set(a.filter((x) => dict[x]))].join('|');\n  };\n  const so = (v) => { const s = String(v ?? '').replace(/[,\\s]/g, ''); return s === '' || s === 'null' || isNaN(Number(s)) ? '' : Number(s); };\n  let sub = txt(r.sub_category, 60);\n  if (sub.includes('/')) sub = sub.split('/').pop();   // AI doi khi tra ca duong dan \"tpcn/tieu_hoa/men_vi_sinh\"\n  if (!SPEC.sub[sub]) { if (sub) loi.push(sub); sub = nganhCu === 'tpcn' ? 'tpcn_khac' : 'my_pham_khac'; }\n  const tt = String(r.tien_te ?? '').toUpperCase();\n  const gia = so(r.gia);\n  return {\n    sub_category: sub, category_2: SPEC.sub[sub].cat,\n    nganh_lech: nganhCu && SPEC.sub[sub].nganh !== nganhCu ? SPEC.sub[sub].nganh : '',   // AI xep khac nganh cu: KHONG ghi de category\n    nhu_cau: ds(r.nhu_cau, SPEC.nhu_cau), doi_tuong: ds(r.doi_tuong, SPEC.doi_tuong),\n    pain_point: txt(r.pain_point, 160), ten_san_pham: txt(r.ten_san_pham, 120), thuong_hieu: txt(r.thuong_hieu, 80),\n    usp: txt(r.usp, 200), loai_usp: ds(r.loai_usp, SPEC.loai_usp), angle: mot(r.angle, SPEC.angle),\n    hook: txt(r.hook, 200), loai_hook: mot(r.loai_hook, SPEC.loai_hook),\n    gia: gia !== '' && gia > 0 ? gia : '', gia_goc: so(r.gia_goc) || '',\n    tien_te: gia !== '' && gia > 0 && ['USD', 'KHR'].includes(tt) ? tt : '',\n    uu_dai: ds(r.uu_dai, SPEC.uu_dai),\n    phan_tich_luc: new Date().toISOString().slice(0, 10), phan_tich_loi: loi.slice(0, 8).join('|'),\n  };\n}\n\nreturn $input.all().map((item, i) => {\n  const ad = { ...$('Tạo prompt AI').itemMatching(i).json };\n  delete ad.ai_body;\n  const d = item.json || {};\n  const msg = ((d.choices || [])[0] || {}).message || {};\n  const u = d.usage || {};\n  let r = {}, loi = '';\n  try {\n    const t = String(msg.content || '');\n    r = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));\n  } catch (e) { loi = 'khong doc duoc JSON tu AI'; }\n  if (d.error) loi = String(d.error.message || JSON.stringify(d.error)).slice(0, 200);\n  return { json: { ...ad,\n    ai_relevance: r.relevance || '', category: r.category || '', product_group: r.product_group || '',\n    is_b2b: r.is_b2b ?? '', language: r.language || '', content_label: r.content_label || '',\n    text_quality: r.text_quality || '', confidence: r.confidence ?? '', reason: r.reason || '',\n    cong_dung: Array.isArray(r.cong_dung) ? r.cong_dung.join('|') : (r.cong_dung || ''),\n    thong_diep_chinh: r.thong_diep_chinh || '', co_khuyen_mai: r.co_khuyen_mai ?? '',\n    ...(['my_pham', 'tpcn'].includes(r.category) && r.sub_category ? chuanHoaMoi(r, r.category) : {}),\n    ai_token_vao: u.prompt_tokens || 0, ai_token_ra: u.completion_tokens || 0, ai_loi: loi } };\n});\n"
+   },
+   "name": "Đọc kết quả AI",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    300
+   ],
+   "id": "n13"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Gop ket qua luot nay vao kho ad (cong don qua cac luot).\n//  - Ad moi: ghi ngay_phat_hien = hom nay (hoac ngay thu thap goc neu nap tu POC).\n//  - Ad da co ma luot nay van thay (SearchAPI chi tra ad dang chay): cap nhat lan_cuoi_thay, dang_chay.\n//  - Ad bi chan / bi bo qua KHONG vao kho -> luot sau se kiem lai.\n// Kiem va chuan hoa cac truong insight AI (sub_category, nhu cau, USP, hook, gia...). Gia tri ngoai danh muc -> bo, ghi vao phan_tich_loi.\n// SPEC sinh tu workflows/phan_tich_spec.py (mot nguon duy nhat).\nconst SPEC = {\"nganh\": {\"my_pham\": \"Mỹ phẩm\", \"tpcn\": \"TPCN\"}, \"cat\": {\"da_mat\": {\"nhan\": \"Chăm sóc da mặt\", \"nganh\": \"my_pham\"}, \"co_the\": {\"nhan\": \"Chăm sóc cơ thể\", \"nganh\": \"my_pham\"}, \"toc\": {\"nhan\": \"Chăm sóc tóc\", \"nganh\": \"my_pham\"}, \"trang_diem\": {\"nhan\": \"Trang điểm\", \"nganh\": \"my_pham\"}, \"vung_kin_nu\": {\"nhan\": \"Vệ sinh vùng kín (bôi ngoài)\", \"nganh\": \"my_pham\"}, \"rang_mieng\": {\"nhan\": \"Răng miệng\", \"nganh\": \"my_pham\"}, \"my_pham_khac\": {\"nhan\": \"Mỹ phẩm khác\", \"nganh\": \"my_pham\"}, \"dep_tu_trong\": {\"nhan\": \"Làm đẹp từ bên trong\", \"nganh\": \"tpcn\"}, \"vitamin_khoang\": {\"nhan\": \"Vitamin & khoáng chất\", \"nganh\": \"tpcn\"}, \"tieu_hoa\": {\"nhan\": \"Tiêu hoá\", \"nganh\": \"tpcn\"}, \"xuong_khop\": {\"nhan\": \"Xương khớp\", \"nganh\": \"tpcn\"}, \"can_nang\": {\"nhan\": \"Cân nặng, vóc dáng\", \"nganh\": \"tpcn\"}, \"sinh_ly_noi_tiet\": {\"nhan\": \"Sinh lý, nội tiết\", \"nganh\": \"tpcn\"}, \"suc_khoe_tong_quat\": {\"nhan\": \"Sức khoẻ tổng quát\", \"nganh\": \"tpcn\"}, \"me_be\": {\"nhan\": \"Mẹ & bé\", \"nganh\": \"tpcn\"}, \"tpcn_khac\": {\"nhan\": \"TPCN khác\", \"nganh\": \"tpcn\"}}, \"sub\": {\"sua_rua_mat\": {\"nhan\": \"Làm sạch, sữa rửa mặt\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"serum\": {\"nhan\": \"Serum, tinh chất\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"kem_duong\": {\"nhan\": \"Kem dưỡng da mặt\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"tri_mun\": {\"nhan\": \"Trị mụn\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"trang_da_nam\": {\"nhan\": \"Làm trắng, trị nám, tàn nhang\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"chong_lao_hoa\": {\"nhan\": \"Chống lão hoá\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"chong_nang\": {\"nhan\": \"Kem chống nắng\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"mat_na\": {\"nhan\": \"Mặt nạ\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"bo_duong_da\": {\"nhan\": \"Bộ / combo dưỡng da\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"duong_the\": {\"nhan\": \"Dưỡng thể, kem body\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"trang_body\": {\"nhan\": \"Làm trắng body\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"sua_tam\": {\"nhan\": \"Sữa tắm, xà phòng\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"khu_mui\": {\"nhan\": \"Khử mùi\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"san_chac_tan_mo\": {\"nhan\": \"Săn chắc, tan mỡ (bôi ngoài)\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"ran_da\": {\"nhan\": \"Trị rạn, thâm cơ thể\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"dau_goi_xa\": {\"nhan\": \"Dầu gội, dầu xả\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"moc_toc\": {\"nhan\": \"Mọc tóc, chống rụng\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"duong_toc\": {\"nhan\": \"Dưỡng, phục hồi tóc\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"nhuom_toc\": {\"nhan\": \"Nhuộm tóc\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"son\": {\"nhan\": \"Son môi\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"nen_che_khuyet_diem\": {\"nhan\": \"Nền, phấn, che khuyết điểm\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"mat_may_mi\": {\"nhan\": \"Mắt, mày, mi\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"dung_dich_ve_sinh\": {\"nhan\": \"Dung dịch vệ sinh\", \"cat\": \"vung_kin_nu\", \"nganh\": \"my_pham\"}, \"hong_se_khit\": {\"nhan\": \"Làm hồng, se khít\", \"cat\": \"vung_kin_nu\", \"nganh\": \"my_pham\"}, \"kem_danh_rang\": {\"nhan\": \"Kem đánh răng, trắng răng\", \"cat\": \"rang_mieng\", \"nganh\": \"my_pham\"}, \"nuoc_hoa\": {\"nhan\": \"Nước hoa\", \"cat\": \"my_pham_khac\", \"nganh\": \"my_pham\"}, \"my_pham_khac\": {\"nhan\": \"Khác\", \"cat\": \"my_pham_khac\", \"nganh\": \"my_pham\"}, \"collagen\": {\"nhan\": \"Collagen\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"trang_da_uong\": {\"nhan\": \"Viên uống trắng da\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"dep_toc_mong\": {\"nhan\": \"Viên uống đẹp tóc, móng\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"vitamin_tong_hop\": {\"nhan\": \"Vitamin tổng hợp\", \"cat\": \"vitamin_khoang\", \"nganh\": \"tpcn\"}, \"vitamin_don\": {\"nhan\": \"Vitamin / khoáng đơn (C, D, kẽm, sắt…)\", \"cat\": \"vitamin_khoang\", \"nganh\": \"tpcn\"}, \"men_vi_sinh\": {\"nhan\": \"Men vi sinh\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"da_day\": {\"nhan\": \"Dạ dày\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"tao_bon_detox\": {\"nhan\": \"Táo bón, detox, thải độc\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"bo_khop\": {\"nhan\": \"Bổ khớp, giảm đau khớp\", \"cat\": \"xuong_khop\", \"nganh\": \"tpcn\"}, \"canxi_xuong\": {\"nhan\": \"Canxi, chắc xương\", \"cat\": \"xuong_khop\", \"nganh\": \"tpcn\"}, \"giam_can\": {\"nhan\": \"Giảm cân\", \"cat\": \"can_nang\", \"nganh\": \"tpcn\"}, \"tang_can\": {\"nhan\": \"Tăng cân\", \"cat\": \"can_nang\", \"nganh\": \"tpcn\"}, \"sinh_ly_nam\": {\"nhan\": \"Sinh lý nam\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"noi_tiet_nu\": {\"nhan\": \"Nội tiết nữ\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"phu_khoa_uong\": {\"nhan\": \"Phụ khoa (uống)\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"de_khang\": {\"nhan\": \"Tăng đề kháng\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"yen_sam_boi_bo\": {\"nhan\": \"Yến sào, nhân sâm, bồi bổ\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"gan_than\": {\"nhan\": \"Gan, thận\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"tim_mach_duong_huyet\": {\"nhan\": \"Tim mạch, huyết áp, đường huyết\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"nao_giac_ngu\": {\"nhan\": \"Não, giấc ngủ, giảm stress\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"mat\": {\"nhan\": \"Mắt\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"me_bau_sau_sinh\": {\"nhan\": \"Mẹ bầu, sau sinh\", \"cat\": \"me_be\", \"nganh\": \"tpcn\"}, \"tre_em\": {\"nhan\": \"Trẻ em\", \"cat\": \"me_be\", \"nganh\": \"tpcn\"}, \"tpcn_khac\": {\"nhan\": \"Khác\", \"cat\": \"tpcn_khac\", \"nganh\": \"tpcn\"}}, \"nhu_cau\": {\"lam_trang_sang_da\": \"Làm trắng, sáng da\", \"mo_nam_tan_nhang\": \"Mờ nám, tàn nhang\", \"tri_mun_tham\": \"Trị mụn, thâm\", \"chong_lao_hoa\": \"Chống lão hoá, nếp nhăn\", \"duong_am_phuc_hoi\": \"Dưỡng ẩm, phục hồi da\", \"chong_nang\": \"Chống nắng\", \"se_khit_lo_chan_long\": \"Se khít lỗ chân lông\", \"giam_can_vong_eo\": \"Giảm cân, vòng eo\", \"tang_can\": \"Tăng cân\", \"san_chac_vong_1\": \"Săn chắc, nâng ngực\", \"tang_de_khang\": \"Tăng đề kháng\", \"cai_thien_tieu_hoa\": \"Cải thiện tiêu hoá\", \"giam_dau_xuong_khop\": \"Giảm đau, chắc xương khớp\", \"chong_rung_moc_toc\": \"Chống rụng, mọc tóc\", \"toc_mem_muot\": \"Tóc mềm mượt, phục hồi\", \"tang_cuong_sinh_ly\": \"Tăng cường sinh lý\", \"can_bang_noi_tiet\": \"Cân bằng nội tiết\", \"vung_kin_sach_hong_khit\": \"Vùng kín sạch, hồng, se khít\", \"ngu_ngon_giam_stress\": \"Ngủ ngon, giảm stress\", \"bo_gan_thai_doc\": \"Bổ gan, thải độc\", \"duong_huyet_huyet_ap\": \"Ổn định đường huyết, huyết áp\", \"boi_bo_suc_khoe\": \"Bồi bổ, phục hồi sức khoẻ\", \"phat_trien_tre_em\": \"Trẻ ăn ngon, cao lớn\", \"khu_mui\": \"Khử mùi cơ thể\", \"rang_trang_hoi_tho\": \"Răng trắng, hơi thở thơm\", \"khac\": \"Khác\"}, \"doi_tuong\": {\"phu_nu_tre\": \"Phụ nữ trẻ\", \"phu_nu_trung_nien\": \"Phụ nữ trung niên\", \"nam_gioi\": \"Nam giới\", \"me_bau_sau_sinh\": \"Mẹ bầu, sau sinh\", \"tre_em\": \"Trẻ em (qua cha mẹ)\", \"nguoi_cao_tuoi\": \"Người cao tuổi\", \"chung\": \"Không nhắm riêng nhóm nào\"}, \"loai_usp\": {\"thanh_phan_hoat_chat\": \"Thành phần, hoạt chất\", \"nguon_goc_xuat_xu\": \"Nguồn gốc, xuất xứ (Hàn, Nhật, Mỹ…)\", \"chung_nhan_kiem_dinh\": \"Chứng nhận, cấp phép\", \"ket_qua_nhanh\": \"Cam kết kết quả nhanh\", \"tu_nhien_an_toan\": \"Tự nhiên, an toàn, lành tính\", \"cong_nghe_cong_thuc\": \"Công nghệ, công thức độc quyền\", \"chuyen_gia_bac_si\": \"Chuyên gia / bác sĩ khuyên dùng\", \"gia_tot\": \"Giá tốt, giá trị\", \"khong_co\": \"Không nêu USP\"}, \"angle\": {\"ket_qua_cong_dung\": \"Kết quả, công dụng\", \"noi_dau_van_de\": \"Nỗi đau, vấn đề\", \"thanh_phan\": \"Thành phần\", \"xuat_xu_uy_tin\": \"Xuất xứ, uy tín thương hiệu\", \"an_toan_chung_nhan\": \"An toàn, chứng nhận\", \"uu_dai_gia\": \"Ưu đãi, giá\", \"cam_xuc_tu_tin\": \"Cảm xúc, tự tin, vẻ đẹp\", \"bang_chung_xa_hoi\": \"Bằng chứng xã hội (review, số người dùng)\", \"chuyen_gia\": \"Chuyên gia\", \"dip_le_qua_tang\": \"Dịp lễ, làm quà tặng\", \"khac\": \"Khác\"}, \"loai_hook\": {\"cau_hoi\": \"Câu hỏi\", \"noi_dau\": \"Nêu nỗi đau / vấn đề\", \"truoc_sau\": \"Kết quả trước – sau\", \"uu_dai_gia\": \"Ưu đãi, giá\", \"review_khach\": \"Review, cảm nhận khách\", \"chuyen_gia\": \"Chuyên gia nói\", \"nguoi_noi_tieng\": \"Người nổi tiếng, KOL\", \"so_lieu_cam_ket\": \"Con số, cam kết\", \"khan_cap\": \"Khẩn cấp, số lượng có hạn\", \"ke_chuyen\": \"Kể chuyện\", \"gioi_thieu_san_pham\": \"Giới thiệu sản phẩm thẳng\", \"khac\": \"Khác\"}, \"uu_dai\": {\"giam_gia\": \"Giảm giá\", \"combo_mua_tang\": \"Combo, mua X tặng Y\", \"qua_tang\": \"Quà tặng\", \"freeship\": \"Miễn phí giao hàng\", \"gioi_han_thoi_gian\": \"Giới hạn thời gian\", \"cod_kiem_hang\": \"Thanh toán khi nhận, kiểm hàng\", \"cam_ket_hoan_tien\": \"Cam kết hoàn tiền\", \"khong_co\": \"Không có ưu đãi\"}};\nconst KEYS_MOI = ['sub_category', 'category_2', 'nganh_lech', 'nhu_cau', 'doi_tuong', 'pain_point', 'ten_san_pham', 'thuong_hieu',\n  'usp', 'loai_usp', 'angle', 'hook', 'loai_hook', 'gia', 'gia_goc', 'tien_te', 'uu_dai', 'phan_tich_luc', 'phan_tich_loi'];\nfunction chuanHoaMoi(r, nganhCu) {\n  const loi = [];\n  const txt = (v, n) => String(v ?? '').replace(/\\s+/g, ' ').trim().slice(0, n);\n  const mot = (v, dict) => { v = txt(v, 60); if (!v) return ''; if (dict[v]) return v; loi.push(v); return dict.khac ? 'khac' : ''; };\n  const ds = (v, dict) => {\n    const a = (Array.isArray(v) ? v : String(v ?? '').split(/[|,]/)).map((s) => txt(s, 60)).filter(Boolean);\n    a.filter((x) => !dict[x]).forEach((x) => loi.push(x));\n    return [...new Set(a.filter((x) => dict[x]))].join('|');\n  };\n  const so = (v) => { const s = String(v ?? '').replace(/[,\\s]/g, ''); return s === '' || s === 'null' || isNaN(Number(s)) ? '' : Number(s); };\n  let sub = txt(r.sub_category, 60);\n  if (sub.includes('/')) sub = sub.split('/').pop();   // AI doi khi tra ca duong dan \"tpcn/tieu_hoa/men_vi_sinh\"\n  if (!SPEC.sub[sub]) { if (sub) loi.push(sub); sub = nganhCu === 'tpcn' ? 'tpcn_khac' : 'my_pham_khac'; }\n  const tt = String(r.tien_te ?? '').toUpperCase();\n  const gia = so(r.gia);\n  return {\n    sub_category: sub, category_2: SPEC.sub[sub].cat,\n    nganh_lech: nganhCu && SPEC.sub[sub].nganh !== nganhCu ? SPEC.sub[sub].nganh : '',   // AI xep khac nganh cu: KHONG ghi de category\n    nhu_cau: ds(r.nhu_cau, SPEC.nhu_cau), doi_tuong: ds(r.doi_tuong, SPEC.doi_tuong),\n    pain_point: txt(r.pain_point, 160), ten_san_pham: txt(r.ten_san_pham, 120), thuong_hieu: txt(r.thuong_hieu, 80),\n    usp: txt(r.usp, 200), loai_usp: ds(r.loai_usp, SPEC.loai_usp), angle: mot(r.angle, SPEC.angle),\n    hook: txt(r.hook, 200), loai_hook: mot(r.loai_hook, SPEC.loai_hook),\n    gia: gia !== '' && gia > 0 ? gia : '', gia_goc: so(r.gia_goc) || '',\n    tien_te: gia !== '' && gia > 0 && ['USD', 'KHR'].includes(tt) ? tt : '',\n    uu_dai: ds(r.uu_dai, SPEC.uu_dai),\n    phan_tich_luc: new Date().toISOString().slice(0, 10), phan_tich_loi: loi.slice(0, 8).join('|'),\n  };\n}\n\nconst cfg = $('Cấu hình').first().json;\nconst homNay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Phnom_Penh' }).format(new Date());\nconst kho = new Map(($('Kho hiện tại').first().json.ads || []).map((a) => [String(a.ad_library_id), a]));\nconst nguon = cfg.nguon_kho || 'n8n';\nlet soMoi = 0, soCapNhat = 0;\n\nconst BO = new Set(['blocked', 'bo_qua_do_bi_chan', 'khong_co_ad_moi', 'loi', '']);\nfor (const i of $input.all()) {\n  const a = i.json;\n  if (!a.ad_library_id || BO.has(a.verify_status || '')) continue;\n  const id = String(a.ad_library_id);\n  const ngayGoc = (a.thu_thap_luc || '').slice(0, 10) || homNay;\n  const rec = {\n    ad_library_id: id,\n    ad_url: a.ad_url || 'https://www.facebook.com/ads/library/?id=' + id,\n    page_id: a.page_id, page_name: a.page_name, noi_dung: a.body_text,\n    tu_khoa: a.tu_khoa, dau_hieu_khmer: a.dau_hieu_khmer,\n    start_date: a.start_date, end_date: a.end_date, dang_chay: String(a.is_active).toLowerCase(),\n    nen_tang: a.platforms, cta: a.cta_text, landing: a.link_url, media: a.media_type,\n    category: a.category || '', product_group: a.product_group || '', ai_relevance: a.ai_relevance || '',\n    confidence: a.confidence ?? '', cong_dung: a.cong_dung || '', thong_diep_chinh: a.thong_diep_chinh || '',\n    content_label: a.content_label || '', co_khuyen_mai: a.co_khuyen_mai ?? '', language: a.language || '',\n    ly_do_ai: a.reason || '', id_trang_thai: a.verify_status || 'chua_kiem', co_o_KH: a.o_cam || 'chua_kiem',\n    ...Object.fromEntries(KEYS_MOI.map((k) => [k, a[k] ?? ''])),   // truong insight AI (sub_category, hook, gia...)\n    ngay_phat_hien: nguon === 'n8n' ? homNay : ngayGoc, lan_cuoi_thay: nguon === 'n8n' ? homNay : ngayGoc, nguon,\n  };\n  if (kho.has(id)) {\n    const cu = kho.get(id);\n    kho.set(id, { ...cu, ...Object.fromEntries(Object.entries(rec).filter(([, v]) => v !== '' && v !== undefined && v !== null)),\n      ngay_phat_hien: cu.ngay_phat_hien, nguon: cu.nguon });\n    soCapNhat++;\n  } else { kho.set(id, rec); soMoi++; }\n}\n\n// Ad da co trong kho ma luot nay SearchAPI van tra ve (= van dang chay): cap nhat lan cuoi thay.\nlet soThayLai = 0;\ntry {\n  for (const i of $('Lọc ad tiếng Khmer').all()) {\n    const id = String(i.json.ad_library_id || '');\n    const cu = kho.get(id);\n    if (cu && cu.lan_cuoi_thay !== homNay && nguon === 'n8n') {\n      kho.set(id, { ...cu, lan_cuoi_thay: homNay, dang_chay: 'true', end_date: i.json.end_date || cu.end_date });\n      soThayLai++;\n    }\n  }\n} catch (e) { /* workflow nap POC khong co node nay */ }\n\nconst ads = [...kho.values()];\nreturn [{ json: { ads, cap_nhat_luc: new Date().toISOString(), hom_nay: homNay,\n  so_ad_trong_kho: ads.length, so_ad_moi_luot_nay: soMoi, so_ad_cap_nhat: soCapNhat, so_ad_thay_lai: soThayLai } }];\n"
+   },
+   "name": "Gộp vào kho",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2900,
+    300
+   ],
+   "id": "n14"
+  },
+  {
+   "parameters": {
+    "operation": "toJson",
+    "mode": "each",
+    "options": {
+     "format": true
+    }
+   },
+   "name": "JSON kho",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    3120,
+    160
+   ],
+   "id": "n15"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "/home/node/.n8n-files/kho/ads_master.json",
+    "options": {}
+   },
+   "name": "Lưu kho ads_master.json",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    3340,
+    160
+   ],
+   "id": "n16"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Tong hop tu kho ad -> 8 dashboard insight + bang cho Google Sheets.\n// Chi tinh tren ad GIU LAI: AI xep my_pham / tpcn va khong \"irrelevant\".\n// Phan loai 3 cap Nganh -> Category -> Subcategory va cac truong insight: SPEC (workflows/phan_tich_spec.py).\nconst SPEC = {\"nganh\": {\"my_pham\": \"Mỹ phẩm\", \"tpcn\": \"TPCN\"}, \"cat\": {\"da_mat\": {\"nhan\": \"Chăm sóc da mặt\", \"nganh\": \"my_pham\"}, \"co_the\": {\"nhan\": \"Chăm sóc cơ thể\", \"nganh\": \"my_pham\"}, \"toc\": {\"nhan\": \"Chăm sóc tóc\", \"nganh\": \"my_pham\"}, \"trang_diem\": {\"nhan\": \"Trang điểm\", \"nganh\": \"my_pham\"}, \"vung_kin_nu\": {\"nhan\": \"Vệ sinh vùng kín (bôi ngoài)\", \"nganh\": \"my_pham\"}, \"rang_mieng\": {\"nhan\": \"Răng miệng\", \"nganh\": \"my_pham\"}, \"my_pham_khac\": {\"nhan\": \"Mỹ phẩm khác\", \"nganh\": \"my_pham\"}, \"dep_tu_trong\": {\"nhan\": \"Làm đẹp từ bên trong\", \"nganh\": \"tpcn\"}, \"vitamin_khoang\": {\"nhan\": \"Vitamin & khoáng chất\", \"nganh\": \"tpcn\"}, \"tieu_hoa\": {\"nhan\": \"Tiêu hoá\", \"nganh\": \"tpcn\"}, \"xuong_khop\": {\"nhan\": \"Xương khớp\", \"nganh\": \"tpcn\"}, \"can_nang\": {\"nhan\": \"Cân nặng, vóc dáng\", \"nganh\": \"tpcn\"}, \"sinh_ly_noi_tiet\": {\"nhan\": \"Sinh lý, nội tiết\", \"nganh\": \"tpcn\"}, \"suc_khoe_tong_quat\": {\"nhan\": \"Sức khoẻ tổng quát\", \"nganh\": \"tpcn\"}, \"me_be\": {\"nhan\": \"Mẹ & bé\", \"nganh\": \"tpcn\"}, \"tpcn_khac\": {\"nhan\": \"TPCN khác\", \"nganh\": \"tpcn\"}}, \"sub\": {\"sua_rua_mat\": {\"nhan\": \"Làm sạch, sữa rửa mặt\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"serum\": {\"nhan\": \"Serum, tinh chất\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"kem_duong\": {\"nhan\": \"Kem dưỡng da mặt\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"tri_mun\": {\"nhan\": \"Trị mụn\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"trang_da_nam\": {\"nhan\": \"Làm trắng, trị nám, tàn nhang\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"chong_lao_hoa\": {\"nhan\": \"Chống lão hoá\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"chong_nang\": {\"nhan\": \"Kem chống nắng\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"mat_na\": {\"nhan\": \"Mặt nạ\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"bo_duong_da\": {\"nhan\": \"Bộ / combo dưỡng da\", \"cat\": \"da_mat\", \"nganh\": \"my_pham\"}, \"duong_the\": {\"nhan\": \"Dưỡng thể, kem body\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"trang_body\": {\"nhan\": \"Làm trắng body\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"sua_tam\": {\"nhan\": \"Sữa tắm, xà phòng\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"khu_mui\": {\"nhan\": \"Khử mùi\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"san_chac_tan_mo\": {\"nhan\": \"Săn chắc, tan mỡ (bôi ngoài)\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"ran_da\": {\"nhan\": \"Trị rạn, thâm cơ thể\", \"cat\": \"co_the\", \"nganh\": \"my_pham\"}, \"dau_goi_xa\": {\"nhan\": \"Dầu gội, dầu xả\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"moc_toc\": {\"nhan\": \"Mọc tóc, chống rụng\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"duong_toc\": {\"nhan\": \"Dưỡng, phục hồi tóc\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"nhuom_toc\": {\"nhan\": \"Nhuộm tóc\", \"cat\": \"toc\", \"nganh\": \"my_pham\"}, \"son\": {\"nhan\": \"Son môi\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"nen_che_khuyet_diem\": {\"nhan\": \"Nền, phấn, che khuyết điểm\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"mat_may_mi\": {\"nhan\": \"Mắt, mày, mi\", \"cat\": \"trang_diem\", \"nganh\": \"my_pham\"}, \"dung_dich_ve_sinh\": {\"nhan\": \"Dung dịch vệ sinh\", \"cat\": \"vung_kin_nu\", \"nganh\": \"my_pham\"}, \"hong_se_khit\": {\"nhan\": \"Làm hồng, se khít\", \"cat\": \"vung_kin_nu\", \"nganh\": \"my_pham\"}, \"kem_danh_rang\": {\"nhan\": \"Kem đánh răng, trắng răng\", \"cat\": \"rang_mieng\", \"nganh\": \"my_pham\"}, \"nuoc_hoa\": {\"nhan\": \"Nước hoa\", \"cat\": \"my_pham_khac\", \"nganh\": \"my_pham\"}, \"my_pham_khac\": {\"nhan\": \"Khác\", \"cat\": \"my_pham_khac\", \"nganh\": \"my_pham\"}, \"collagen\": {\"nhan\": \"Collagen\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"trang_da_uong\": {\"nhan\": \"Viên uống trắng da\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"dep_toc_mong\": {\"nhan\": \"Viên uống đẹp tóc, móng\", \"cat\": \"dep_tu_trong\", \"nganh\": \"tpcn\"}, \"vitamin_tong_hop\": {\"nhan\": \"Vitamin tổng hợp\", \"cat\": \"vitamin_khoang\", \"nganh\": \"tpcn\"}, \"vitamin_don\": {\"nhan\": \"Vitamin / khoáng đơn (C, D, kẽm, sắt…)\", \"cat\": \"vitamin_khoang\", \"nganh\": \"tpcn\"}, \"men_vi_sinh\": {\"nhan\": \"Men vi sinh\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"da_day\": {\"nhan\": \"Dạ dày\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"tao_bon_detox\": {\"nhan\": \"Táo bón, detox, thải độc\", \"cat\": \"tieu_hoa\", \"nganh\": \"tpcn\"}, \"bo_khop\": {\"nhan\": \"Bổ khớp, giảm đau khớp\", \"cat\": \"xuong_khop\", \"nganh\": \"tpcn\"}, \"canxi_xuong\": {\"nhan\": \"Canxi, chắc xương\", \"cat\": \"xuong_khop\", \"nganh\": \"tpcn\"}, \"giam_can\": {\"nhan\": \"Giảm cân\", \"cat\": \"can_nang\", \"nganh\": \"tpcn\"}, \"tang_can\": {\"nhan\": \"Tăng cân\", \"cat\": \"can_nang\", \"nganh\": \"tpcn\"}, \"sinh_ly_nam\": {\"nhan\": \"Sinh lý nam\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"noi_tiet_nu\": {\"nhan\": \"Nội tiết nữ\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"phu_khoa_uong\": {\"nhan\": \"Phụ khoa (uống)\", \"cat\": \"sinh_ly_noi_tiet\", \"nganh\": \"tpcn\"}, \"de_khang\": {\"nhan\": \"Tăng đề kháng\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"yen_sam_boi_bo\": {\"nhan\": \"Yến sào, nhân sâm, bồi bổ\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"gan_than\": {\"nhan\": \"Gan, thận\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"tim_mach_duong_huyet\": {\"nhan\": \"Tim mạch, huyết áp, đường huyết\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"nao_giac_ngu\": {\"nhan\": \"Não, giấc ngủ, giảm stress\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"mat\": {\"nhan\": \"Mắt\", \"cat\": \"suc_khoe_tong_quat\", \"nganh\": \"tpcn\"}, \"me_bau_sau_sinh\": {\"nhan\": \"Mẹ bầu, sau sinh\", \"cat\": \"me_be\", \"nganh\": \"tpcn\"}, \"tre_em\": {\"nhan\": \"Trẻ em\", \"cat\": \"me_be\", \"nganh\": \"tpcn\"}, \"tpcn_khac\": {\"nhan\": \"Khác\", \"cat\": \"tpcn_khac\", \"nganh\": \"tpcn\"}}, \"nhu_cau\": {\"lam_trang_sang_da\": \"Làm trắng, sáng da\", \"mo_nam_tan_nhang\": \"Mờ nám, tàn nhang\", \"tri_mun_tham\": \"Trị mụn, thâm\", \"chong_lao_hoa\": \"Chống lão hoá, nếp nhăn\", \"duong_am_phuc_hoi\": \"Dưỡng ẩm, phục hồi da\", \"chong_nang\": \"Chống nắng\", \"se_khit_lo_chan_long\": \"Se khít lỗ chân lông\", \"giam_can_vong_eo\": \"Giảm cân, vòng eo\", \"tang_can\": \"Tăng cân\", \"san_chac_vong_1\": \"Săn chắc, nâng ngực\", \"tang_de_khang\": \"Tăng đề kháng\", \"cai_thien_tieu_hoa\": \"Cải thiện tiêu hoá\", \"giam_dau_xuong_khop\": \"Giảm đau, chắc xương khớp\", \"chong_rung_moc_toc\": \"Chống rụng, mọc tóc\", \"toc_mem_muot\": \"Tóc mềm mượt, phục hồi\", \"tang_cuong_sinh_ly\": \"Tăng cường sinh lý\", \"can_bang_noi_tiet\": \"Cân bằng nội tiết\", \"vung_kin_sach_hong_khit\": \"Vùng kín sạch, hồng, se khít\", \"ngu_ngon_giam_stress\": \"Ngủ ngon, giảm stress\", \"bo_gan_thai_doc\": \"Bổ gan, thải độc\", \"duong_huyet_huyet_ap\": \"Ổn định đường huyết, huyết áp\", \"boi_bo_suc_khoe\": \"Bồi bổ, phục hồi sức khoẻ\", \"phat_trien_tre_em\": \"Trẻ ăn ngon, cao lớn\", \"khu_mui\": \"Khử mùi cơ thể\", \"rang_trang_hoi_tho\": \"Răng trắng, hơi thở thơm\", \"khac\": \"Khác\"}, \"doi_tuong\": {\"phu_nu_tre\": \"Phụ nữ trẻ\", \"phu_nu_trung_nien\": \"Phụ nữ trung niên\", \"nam_gioi\": \"Nam giới\", \"me_bau_sau_sinh\": \"Mẹ bầu, sau sinh\", \"tre_em\": \"Trẻ em (qua cha mẹ)\", \"nguoi_cao_tuoi\": \"Người cao tuổi\", \"chung\": \"Không nhắm riêng nhóm nào\"}, \"loai_usp\": {\"thanh_phan_hoat_chat\": \"Thành phần, hoạt chất\", \"nguon_goc_xuat_xu\": \"Nguồn gốc, xuất xứ (Hàn, Nhật, Mỹ…)\", \"chung_nhan_kiem_dinh\": \"Chứng nhận, cấp phép\", \"ket_qua_nhanh\": \"Cam kết kết quả nhanh\", \"tu_nhien_an_toan\": \"Tự nhiên, an toàn, lành tính\", \"cong_nghe_cong_thuc\": \"Công nghệ, công thức độc quyền\", \"chuyen_gia_bac_si\": \"Chuyên gia / bác sĩ khuyên dùng\", \"gia_tot\": \"Giá tốt, giá trị\", \"khong_co\": \"Không nêu USP\"}, \"angle\": {\"ket_qua_cong_dung\": \"Kết quả, công dụng\", \"noi_dau_van_de\": \"Nỗi đau, vấn đề\", \"thanh_phan\": \"Thành phần\", \"xuat_xu_uy_tin\": \"Xuất xứ, uy tín thương hiệu\", \"an_toan_chung_nhan\": \"An toàn, chứng nhận\", \"uu_dai_gia\": \"Ưu đãi, giá\", \"cam_xuc_tu_tin\": \"Cảm xúc, tự tin, vẻ đẹp\", \"bang_chung_xa_hoi\": \"Bằng chứng xã hội (review, số người dùng)\", \"chuyen_gia\": \"Chuyên gia\", \"dip_le_qua_tang\": \"Dịp lễ, làm quà tặng\", \"khac\": \"Khác\"}, \"loai_hook\": {\"cau_hoi\": \"Câu hỏi\", \"noi_dau\": \"Nêu nỗi đau / vấn đề\", \"truoc_sau\": \"Kết quả trước – sau\", \"uu_dai_gia\": \"Ưu đãi, giá\", \"review_khach\": \"Review, cảm nhận khách\", \"chuyen_gia\": \"Chuyên gia nói\", \"nguoi_noi_tieng\": \"Người nổi tiếng, KOL\", \"so_lieu_cam_ket\": \"Con số, cam kết\", \"khan_cap\": \"Khẩn cấp, số lượng có hạn\", \"ke_chuyen\": \"Kể chuyện\", \"gioi_thieu_san_pham\": \"Giới thiệu sản phẩm thẳng\", \"khac\": \"Khác\"}, \"uu_dai\": {\"giam_gia\": \"Giảm giá\", \"combo_mua_tang\": \"Combo, mua X tặng Y\", \"qua_tang\": \"Quà tặng\", \"freeship\": \"Miễn phí giao hàng\", \"gioi_han_thoi_gian\": \"Giới hạn thời gian\", \"cod_kiem_hang\": \"Thanh toán khi nhận, kiểm hàng\", \"cam_ket_hoan_tien\": \"Cam kết hoàn tiền\", \"khong_co\": \"Không có ưu đãi\"}};\nconst k = $input.first().json;\nconst cfg = (() => { try { return $('Cấu hình').first().json; } catch (e) { return {}; } })();\nconst W = Object.assign({ trong_so: { nhu_cau: 20, duy_tri: 25, nhan_rong: 20, khac_biet_usp: 15, gia_offer: 10, canh_tranh: 10 },\n  so_ad_toi_thieu: 2, nguong: { uu_tien: 75, tiem_nang: 60, theo_doi: 45 } }, cfg.win_score || {});\nconst homNay = k.hom_nay;\nconst CACH = { review: 'Review', testimonial: 'Cảm nhận khách hàng', gioi_thieu_cong_dung: 'Giới thiệu công dụng', khuyen_mai: 'Khuyến mãi',\n  tu_van: 'Tư vấn', su_kien_thuong_hieu: 'Sự kiện / thương hiệu', khac: 'Khác' };\nconst MEDIA = { video: 'Video', image: 'Ảnh', carousel: 'Carousel (nhiều ảnh)' };\nconst NG = SPEC.nganh;\nconst CHUA = 'Chưa phân tích';\nconst ngay = (s) => { const d = new Date(String(s || '').slice(0, 10) + 'T00:00:00Z'); return isNaN(d) ? null : d; };\nconst tat = (s, n) => { s = String(s || '').replace(/\\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst pct = (n, d) => Math.round((n * 1000) / Math.max(1, d)) / 10;\nconst tags = (v) => String(v || '').split('|').filter(Boolean);\nconst median = (xs) => { const a = xs.filter((x) => typeof x === 'number' && !isNaN(x)).sort((p, q) => p - q); if (!a.length) return null; const m = a.length >> 1; return a.length % 2 ? a[m] : Math.round(((a[m - 1] + a[m]) / 2) * 10) / 10; };\nconst dem = (arr, f) => { const m = new Map(); for (const a of arr) for (const key of [].concat(f(a)).filter((x) => x !== '' && x !== null && x !== undefined)) m.set(key, (m.get(key) || 0) + 1); return [...m.entries()].sort((x, y) => y[1] - x[1]); };\nconst top1 = (arr, f) => (dem(arr, f)[0] || [])[0] || '';\nconst so = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v)) ? null : Number(v));\nconst lbl = (dict, c) => (c ? dict[c] || c : '');\nconst normTen = (s) => String(s || '').toLowerCase().normalize('NFKC').replace(/[^\\p{L}\\p{N}]+/gu, '');\n// percentile 0-100 trong tap so sanh (hang trung binh cho gia tri bang nhau)\nconst pctRank = (vals) => { const a = vals.filter((v) => v !== null); return (v) => (v === null || !a.length ? null\n  : Math.round((100 * (a.filter((x) => x < v).length + 0.5 * a.filter((x) => x === v).length)) / a.length)); };\n\nconst all = k.ads || [];\nconst giu = all.filter((a) => ['my_pham', 'tpcn'].includes(a.category) && a.ai_relevance !== 'irrelevant');\n// Ngay moc = lan cuoi he thong thay ad (snapshot). So ngay chay = tu ngay bat dau den moc.\nconst ngayMoc = giu.reduce((m, a) => ((a.lan_cuoi_thay || '') > m ? a.lan_cuoi_thay : m), '') || homNay;\nfor (const a of giu) {\n  const s = ngay(a.start_date), e = ngay(a.lan_cuoi_thay);\n  a._tuoi = s && e ? Math.max(0, Math.round((e - s) / 86400000)) + 1 : null;\n  a._sub = SPEC.sub[a.sub_category] ? a.sub_category : '';\n  a._cat = a._sub ? SPEC.sub[a._sub].cat : '';\n  a._subL = a._sub ? SPEC.sub[a._sub].nhan : CHUA;\n  a._catL = a._cat ? SPEC.cat[a._cat].nhan : CHUA;\n  a._ngMa = a._sub ? SPEC.sub[a._sub].nganh : a.category;   // nganh theo subcategory (AI xep khac nganh cu -> theo subcategory, dem o kpi.lech_nganh)\n  a._ng = NG[a._ngMa] || a._ngMa;\n  a._usd = a.tien_te === 'USD' ? so(a.gia) : null;\n  a._like = a.engagement_trang_thai === 'Có' ? so(a.like) : null;\n}\n// Tinh toan bo dashboard cho 1 tap ad (tat ca / tung nganh) -> bo loc Nganh tren dashboard dung so tinh lai, khong chi an dong.\nfunction tinh(giu) {\nconst ph = giu.filter((a) => a._sub);   // ad da co truong insight AI\nconst N = giu.length, NP = ph.length;\n\n// ===== 02 MARKET TREND (theo nhom tuoi ad, KHONG phai chuoi thoi gian) =====\nconst moc = ngay(ngayMoc);\nconst tuoiNgay = (a) => { const s = ngay(a.start_date); return s ? Math.round((moc - s) / 86400000) : null; };\nconst moi30 = (a) => { const t = tuoiNgay(a); return t !== null && t <= 30; };\nconst thang = []; { const d = new Date(moc); for (let i = 5; i >= 0; i--) { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); thang.push(x.toISOString().slice(0, 7)); } }\nconst nMoi = giu.filter(moi30).length, nCu = N - nMoi;\nconst xuHuong = dem(giu, (a) => a._cat || '_').map(([c]) => {\n  const ds = giu.filter((a) => (a._cat || '_') === c);\n  const m = ds.filter(moi30).length, cu = ds.length - m;\n  const tyMoi = pct(m, nMoi), tyCu = pct(cu, nCu);\n  const r = tyCu ? tyMoi / tyCu : (m ? 9 : 1);\n  return { category: c === '_' ? CHUA : SPEC.cat[c].nhan, nganh: c === '_' ? '' : NG[SPEC.cat[c].nganh], so_ad: ds.length,\n    ad_moi_30_ngay: m, page_ad_moi: new Set(ds.filter(moi30).map((a) => a.page_id)).size, ty_trong_ad_moi: tyMoi, ty_trong_ad_cu: tyCu,\n    tin_hieu: m < 3 && cu < 3 ? 'Ít dữ liệu' : r >= 1.25 ? 'Tăng tỷ trọng' : r <= 0.8 ? 'Giảm tỷ trọng' : 'Ổn định',\n    theo_thang: thang.map((t) => ds.filter((a) => String(a.start_date).slice(0, 7) === t).length) };\n}).sort((x, y) => y.so_ad - x.so_ad);\n\n// ===== 03 PRODUCT: cay Nganh -> Category -> Subcategory =====\nconst cay = Object.keys(NG).map((ng) => {\n  const dsNg = giu.filter((a) => a._ngMa === ng);\n  const cats = dem(dsNg, (a) => a._cat || '_').map(([c, n]) => {\n    const dsC = dsNg.filter((a) => (a._cat || '_') === c);\n    return { ma: c, category: c === '_' ? CHUA : SPEC.cat[c].nhan, so_ad: n, ty_le: pct(n, N),\n      page: new Set(dsC.map((a) => a.page_id)).size,\n      sub: dem(dsC, (a) => a._sub || '_').map(([s, m]) => {\n        const dsS = dsC.filter((a) => (a._sub || '_') === s);\n        return { ma: s, subcategory: s === '_' ? CHUA : SPEC.sub[s].nhan, so_ad: m, ty_le: pct(m, N),\n          page: new Set(dsS.map((a) => a.page_id)).size, tuoi_trung_vi: median(dsS.map((a) => a._tuoi)) };\n      }) };\n  }).sort((x, y) => (x.ma === '_') - (y.ma === '_') || y.so_ad - x.so_ad);\n  return { nganh: NG[ng], so_ad: dsNg.length, ty_le: pct(dsNg.length, N), category: cats };\n});\n\n// San pham: thuong hieu + subcategory (khong co thuong hieu -> Page + subcategory)\nconst spMap = new Map();\nfor (const a of ph) {\n  const b = normTen(a.thuong_hieu);\n  const key = (b ? 'b:' + b : 'p:' + a.page_id) + '|' + a._sub;\n  if (!spMap.has(key)) spMap.set(key, { key, ads: [] });\n  spMap.get(key).ads.push(a);\n}\n// Thi truong theo subcategory: so nguoi ban (thuong hieu / Page) va so ad\nconst banTheoSub = new Map();\nfor (const sp of spMap.values()) { const s = sp.ads[0]._sub; banTheoSub.set(s, (banTheoSub.get(s) || 0) + 1); }\nconst nhuCauDem = new Map(dem(ph, (a) => tags(a.nhu_cau).filter((t) => t !== 'khac')));\nconst sanPham = [...spMap.values()].map((sp) => {\n  const ds = sp.ads, a0 = ds[0];\n  const ten = top1(ds, (a) => a.ten_san_pham) || top1(ds, (a) => a.thuong_hieu) || a0.page_name;\n  const nc = top1(ds, (a) => tags(a.nhu_cau).filter((t) => t !== 'khac'));\n  const usp = top1(ds, (a) => tags(a.loai_usp).filter((t) => t !== 'khong_co'));\n  // do hiem cua loai USP trong subcategory, chi tinh tren ad cua san pham KHAC\n  const khac = ph.filter((a) => a._sub === a0._sub && !ds.includes(a) && a.loai_usp);\n  // khong co san pham khac cung subcategory -> khong co gi de so -> N/A (khong cho 100)\n  const hiem = usp ? (khac.length ? 1 - khac.filter((a) => tags(a.loai_usp).includes(usp)).length / khac.length : null) : 0;\n  const coGia = ds.some((a) => so(a.gia));\n  const loaiUD = new Set(ds.flatMap((a) => tags(a.uu_dai)).filter((t) => t !== 'khong_co'));\n  const likes = ds.map((a) => a._like).filter((x) => x !== null);\n  return { key: sp.key, ten_san_pham: ten, thuong_hieu: top1(ds, (a) => a.thuong_hieu), page_name: top1(ds, (a) => a.page_name),\n    page_id: a0.page_id, sub: a0._sub, subcategory: a0._subL, category: a0._catL, nganh: a0._ng,\n    so_ad: ds.length, so_page: new Set(ds.map((a) => a.page_id)).size, tuoi_trung_vi: median(ds.map((a) => a._tuoi)),\n    tuoi_max: Math.max(0, ...ds.map((a) => a._tuoi || 0)),\n    nhu_cau_chinh: lbl(SPEC.nhu_cau, nc), loai_usp_chinh: lbl(SPEC.loai_usp, usp),\n    like_cao_nhat: likes.length ? Math.max(...likes) : null, ads: ds,\n    _raw: { nhu_cau: nc ? nhuCauDem.get(nc) || 0 : null, duy_tri: median(ds.map((a) => a._tuoi)), nhan_rong: ds.length,\n      khac_biet_usp: hiem === null ? null : Math.round(hiem * 100), gia_offer: (coGia ? 50 : 0) + 25 * Math.min(2, loaiUD.size),\n      canh_tranh: -((banTheoSub.get(a0._sub) || 1) - 1) } };\n});\nconst duDieuKien = sanPham.filter((p) => p.so_ad >= W.so_ad_toi_thieu);\nconst PR = {}; for (const c of ['nhu_cau', 'duy_tri', 'nhan_rong', 'canh_tranh']) PR[c] = pctRank(duDieuKien.map((p) => p._raw[c]));\nconst TIEU_CHI = [['nhu_cau', 'Tín hiệu nhu cầu thị trường', 'Nhu cầu'], ['duy_tri', 'Thời gian duy trì quảng cáo', 'Duy trì'],\n  ['nhan_rong', 'Mức độ nhân rộng quảng cáo', 'Nhân rộng'], ['khac_biet_usp', 'Khả năng khác biệt hoá USP', 'USP'],\n  ['gia_offer', 'Tiềm năng giá và Offer', 'Giá/Offer'], ['canh_tranh', 'Cơ hội từ mức độ cạnh tranh', 'Cạnh tranh']];\nconst hang = (s) => (s >= W.nguong.uu_tien ? 'Ưu tiên test' : s >= W.nguong.tiem_nang ? 'Tiềm năng test' : s >= W.nguong.theo_doi ? 'Theo dõi' : 'Chưa ưu tiên');\nfor (const p of duDieuKien) {\n  const d = {};\n  for (const [c] of TIEU_CHI) d[c] = PR[c] ? PR[c](p._raw[c]) : (p._raw[c] === null ? null : p._raw[c]);\n  let tong = 0, w = 0, kq = 0;\n  for (const [c] of TIEU_CHI) if (d[c] !== null) { tong += d[c] * (W.trong_so[c] || 0); w += W.trong_so[c] || 0; kq++; }\n  p.diem = w ? Math.round((tong / w) * 10) / 10 : null; p.diem_thanh_phan = d; p.so_tieu_chi = kq; p.xep_hang = p.diem === null ? '' : hang(p.diem);\n}\nconst winScore = duDieuKien.filter((p) => p.diem !== null).sort((x, y) => y.diem - x.diem || y.so_ad - x.so_ad);\n\n// ===== 04 COMPETITOR =====\nconst pages = new Map();\nfor (const a of giu) { if (!pages.has(a.page_id)) pages.set(a.page_id, []); pages.get(a.page_id).push(a); }\nconst doiThu = [...pages.entries()].map(([id, ds]) => ({\n  page_id: id, page_name: ds[0].page_name, so_ad: ds.length, sov: pct(ds.length, N),\n  thuong_hieu: top1(ds, (a) => a.thuong_hieu), nganh: [...new Set(ds.map((a) => a._ng))].join(', '),\n  sub_chinh: dem(ds, (a) => a._subL).slice(0, 2).map((x) => x[0]).join(', '),\n  tuoi_trung_vi: median(ds.map((a) => a._tuoi)), tuoi_max: Math.max(0, ...ds.map((a) => a._tuoi || 0)),\n  ad_moi_30_ngay: ds.filter(moi30).length,\n  hook_chinh: lbl(SPEC.loai_hook, top1(ds, (a) => a.loai_hook)), angle_chinh: lbl(SPEC.angle, top1(ds, (a) => a.angle)),\n  dinh_dang: lbl(MEDIA, top1(ds, (a) => a.media)), ty_le_co_gia: pct(ds.filter((a) => so(a.gia)).length, ds.length),\n  ad_chay_tu: ds.reduce((m, a) => (!m || (a.start_date || '9') < m ? a.start_date : m), ''),\n  link: 'https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=KH&view_all_page_id=' + id,\n})).sort((x, y) => y.so_ad - x.so_ad || (y.tuoi_max - x.tuoi_max));\nconst sovTheoCat = dem(giu, (a) => a._catL).map(([c, n]) => {\n  const ds = giu.filter((a) => a._catL === c);\n  return { category: c, so_ad: n, so_page: new Set(ds.map((a) => a.page_id)).size,\n    top_page: dem(ds, (a) => a.page_name).slice(0, 3).map(([p, m]) => p + ' (' + pct(m, n) + '%)').join(' · ') };\n});\n\n// ===== 05 CUSTOMER =====\nconst nhuCau = dem(ph, (a) => tags(a.nhu_cau)).map(([t, n]) => {\n  const ds = ph.filter((a) => tags(a.nhu_cau).includes(t));\n  return { nhu_cau: lbl(SPEC.nhu_cau, t), ma: t, so_ad: n, ty_le: pct(n, NP), so_page: new Set(ds.map((a) => a.page_id)).size,\n    tuoi_trung_vi: median(ds.map((a) => a._tuoi)), category_chinh: top1(ds, (a) => a._catL),\n    pain_point: [...new Set(ds.slice().sort((x, y) => (y._tuoi || 0) - (x._tuoi || 0)).map((a) => a.pain_point).filter(Boolean))].slice(0, 3).join(' · ') };\n}).sort((x, y) => (x.ma === 'khac') - (y.ma === 'khac') || y.so_ad - x.so_ad);\nconst doiTuong = dem(ph, (a) => tags(a.doi_tuong)).map(([t, n]) => {\n  const ds = ph.filter((a) => tags(a.doi_tuong).includes(t));\n  return { doi_tuong: lbl(SPEC.doi_tuong, t), so_ad: n, ty_le: pct(n, NP),\n    nhu_cau_chinh: dem(ds, (a) => tags(a.nhu_cau).filter((x) => x !== 'khac')).slice(0, 3).map(([x]) => lbl(SPEC.nhu_cau, x)).join(', ') };\n});\nconst catDs = dem(ph, (a) => a._catL).slice(0, 8).map((x) => x[0]);\nconst nhuCauXCat = { cot: catDs, dong: nhuCau.filter((r) => r.ma !== 'khac').slice(0, 10).map((r) => ({ nhu_cau: r.nhu_cau,\n  so: catDs.map((c) => ph.filter((a) => a._catL === c && tags(a.nhu_cau).includes(r.ma)).length) })) };\n\n// ===== 06 CREATIVE (\"duy tri\" = tuoi ad tai ngay moc, khong phai thoi gian chay quan sat duoc) =====\nconst nhomCreative = (arr, f, dict) => dem(arr, f).map(([c, n]) => {\n  const ds = arr.filter((a) => [].concat(f(a)).includes(c));\n  return { ten: lbl(dict, c) || c, so_ad: n, ty_le: pct(n, arr.length), tuoi_trung_vi: median(ds.map((a) => a._tuoi)),\n    ty_le_tren_30_ngay: pct(ds.filter((a) => (a._tuoi || 0) >= 30).length, ds.length),\n    vi_du: ds.slice().sort((x, y) => (y._tuoi || 0) - (x._tuoi || 0)).map((a) => a.hook).filter(Boolean).slice(0, 2).join(' · ') };\n});\nconst creative = {\n  hook: nhomCreative(ph, (a) => a.loai_hook || '', SPEC.loai_hook),\n  angle: nhomCreative(ph, (a) => a.angle || '', SPEC.angle),\n  dinh_dang: nhomCreative(giu, (a) => a.media || '', MEDIA),\n  cach_trien_khai: nhomCreative(giu, (a) => a.content_label || 'khac', CACH),\n  hook_chay_lau: ph.filter((a) => a.hook).sort((x, y) => (y._tuoi || 0) - (x._tuoi || 0)).slice(0, 12).map((a) => ({\n    hook: a.hook, loai_hook: lbl(SPEC.loai_hook, a.loai_hook), angle: lbl(SPEC.angle, a.angle), dinh_dang: lbl(MEDIA, a.media),\n    so_ngay: a._tuoi, page_name: a.page_name, subcategory: a._subL, category: a._catL, link: a.ad_url })),\n};\n\n// ===== 07 PRICING & OFFER =====\nconst BIN = [[0, 10, '< $10'], [10, 20, '$10–20'], [20, 35, '$20–35'], [35, 60, '$35–60'], [60, 1e12, '≥ $60']];\nconst coUSD = ph.filter((a) => a._usd !== null), coKHR = ph.filter((a) => a.tien_te === 'KHR' && so(a.gia));\nconst giaTheoSub = dem(coUSD, (a) => a._subL).map(([s, n]) => {\n  const g = coUSD.filter((a) => a._subL === s).map((a) => a._usd);\n  return { subcategory: s, category: coUSD.find((a) => a._subL === s)._catL, so_ad_co_gia: n, gia_thap: Math.min(...g), gia_trung_vi: median(g), gia_cao: Math.max(...g),\n    phan_khuc: (BIN.find((b) => median(g) >= b[0] && median(g) < b[1]) || [])[2] || '' };\n});\nconst giam = ph.map((a) => (so(a.gia) && so(a.gia_goc) && a.gia_goc > a.gia ? (1 - a.gia / a.gia_goc) * 100 : null)).filter((x) => x !== null);\nconst gia = {\n  so_ad_phan_tich: NP, so_ad_co_gia: ph.filter((a) => so(a.gia)).length, so_usd: coUSD.length, so_khr: coKHR.length,\n  khr_trung_vi: median(coKHR.map((a) => so(a.gia))),\n  phan_khuc: BIN.map(([lo, hi, t]) => ({ phan_khuc: t, so_ad: coUSD.filter((a) => a._usd >= lo && a._usd < hi).length })),\n  theo_sub: giaTheoSub, giam_gia_trung_vi: median(giam.map((x) => Math.round(x))), so_ad_co_gia_goc: giam.length,\n  uu_dai: dem(ph, (a) => tags(a.uu_dai)).map(([t, n]) => ({ uu_dai: lbl(SPEC.uu_dai, t), ma: t, so_ad: n, ty_le: pct(n, NP),\n    tuoi_trung_vi: median(ph.filter((a) => tags(a.uu_dai).includes(t)).map((a) => a._tuoi)) })),\n};\n\n// ===== 08 KEY WIN & OPPORTUNITY =====\nconst voiDem = (ds, f, dict) => { const r = dem(ds, f)[0]; return r ? (dict ? lbl(dict, r[0]) : r[0]) + ' (' + r[1] + '/' + ds.length + ' ad)' : 'N/A'; };\nconst keyWin = winScore.slice(0, 3).map((p) => {\n  const ds = p.ads;\n  const g = ds.map((a) => a._usd).filter((x) => x !== null);\n  const ud = dem(ds, (a) => tags(a.uu_dai).filter((t) => t !== 'khong_co')).slice(0, 2).map(([t]) => lbl(SPEC.uu_dai, t));\n  const f = {\n    product: p.ten_san_pham + ' – ' + p.subcategory + (p.nhu_cau_chinh ? ' · nhu cầu: ' + p.nhu_cau_chinh : ''),\n    audience: voiDem(ds, (a) => tags(a.doi_tuong), SPEC.doi_tuong) + (top1(ds, (a) => a.pain_point) ? ' · pain point: \"' + top1(ds, (a) => a.pain_point) + '\"' : ''),\n    usp: (top1(ds, (a) => a.usp) ? '\"' + top1(ds, (a) => a.usp) + '\" · ' : '') + voiDem(ds, (a) => tags(a.loai_usp), SPEC.loai_usp),\n    angle: voiDem(ds, (a) => a.angle, SPEC.angle),\n    creative: 'Hook ' + voiDem(ds, (a) => a.loai_hook, SPEC.loai_hook) + ' · ' + voiDem(ds, (a) => a.media, MEDIA)\n      + (top1(ds, (a) => a.hook) ? ' · ví dụ: \"' + top1(ds, (a) => a.hook) + '\"' : ''),\n    offer: (g.length ? 'giá ~$' + median(g) + ' (n=' + g.length + ')' : 'không công bố giá') + (ud.length ? ' · ' + ud.join(', ') : ' · không ưu đãi'),\n  };\n  return { ten_san_pham: p.ten_san_pham, subcategory: p.subcategory, category: p.category, page_name: p.page_name, diem: p.diem, xep_hang: p.xep_hang,\n    so_ad: p.so_ad, tuoi_trung_vi: p.tuoi_trung_vi, cong_thuc: f,\n    gia_thuyet: 'Test ' + p.subcategory.toLowerCase() + (p.nhu_cau_chinh ? ' giải quyết \"' + p.nhu_cau_chinh.toLowerCase() + '\"' : '')\n      + ' cho ' + (lbl(SPEC.doi_tuong, top1(ds, (a) => tags(a.doi_tuong))) || 'khách hàng').toLowerCase()\n      + ', nhấn ' + (lbl(SPEC.loai_usp, top1(ds, (a) => tags(a.loai_usp).filter((t) => t !== 'khong_co'))) || 'công dụng').toLowerCase()\n      + ', góc ' + (lbl(SPEC.angle, top1(ds, (a) => a.angle)) || '—').toLowerCase()\n      + ', mở bằng hook ' + (lbl(SPEC.loai_hook, top1(ds, (a) => a.loai_hook)) || '—').toLowerCase()\n      + ' trên ' + (lbl(MEDIA, top1(ds, (a) => a.media)) || '—').toLowerCase()\n      + (ud.length ? ', kèm ' + ud.join(', ').toLowerCase() : '') + '.' };\n});\n// Co hoi: subcategory co ad duy tri lau nhung it nguoi ban\nconst subTk = dem(ph, (a) => a._sub).filter(([, n]) => n >= 3).map(([s, n]) => {\n  const ds = ph.filter((a) => a._sub === s);\n  return { subcategory: SPEC.sub[s].nhan, category: SPEC.cat[SPEC.sub[s].cat].nhan, so_ad: n, nguoi_ban: banTheoSub.get(s) || 0,\n    tuoi_trung_vi: median(ds.map((a) => a._tuoi)), nhu_cau_chinh: lbl(SPEC.nhu_cau, top1(ds, (a) => tags(a.nhu_cau).filter((t) => t !== 'khac'))) };\n});\nconst prT = pctRank(subTk.map((r) => r.tuoi_trung_vi)), prB = pctRank(subTk.map((r) => -r.nguoi_ban));\nconst coHoi = subTk.map((r) => ({ ...r, diem_co_hoi: Math.round(((prT(r.tuoi_trung_vi) || 0) + (prB(-r.nguoi_ban) || 0)) / 2) }))\n  .sort((x, y) => y.diem_co_hoi - x.diem_co_hoi).slice(0, 10);\n\n// ===== Bang chi tiet (giu tu ban cu) =====\nconst ngayMoiNhat = giu.reduce((m, a) => ((a.ngay_phat_hien || '') > m ? a.ngay_phat_hien : m), '');\nconst ngayHienThi = giu.some((a) => a.ngay_phat_hien === homNay) ? homNay : ngayMoiNhat;\nconst adMoi = giu.filter((a) => a.ngay_phat_hien === ngayHienThi).sort((x, y) => String(y.start_date).localeCompare(String(x.start_date)))\n  .map((a) => ({ page_name: a.page_name, category: a._catL, subcategory: a._subL, thong_diep: a.thong_diep_chinh,\n    caption: tat(a.noi_dung, 140), bat_dau: a.start_date, co_o_KH: a.co_o_KH, link: a.ad_url }));\nconst chayLau = giu.filter((a) => a.dang_chay === 'true' && a._tuoi).sort((x, y) => y._tuoi - x._tuoi).slice(0, 25)\n  .map((a) => ({ page_name: a.page_name, category: a._catL, subcategory: a._subL, so_ngay: a._tuoi, bat_dau: a.start_date,\n    thay_lan_cuoi: a.lan_cuoi_thay, thong_diep: a.thong_diep_chinh, link: a.ad_url }));\nconst ttTrangThai = dem(giu, (a) => a.engagement_trang_thai || 'Chưa kiểm').map(([s, n]) => ({ trang_thai: s, so_ad: n }));\nconst tuongTac = giu.filter((a) => a.engagement_trang_thai === 'Có').sort((x, y) => (so(y.like) || 0) - (so(x.like) || 0))\n  .map((a) => ({ page_name: a.page_name, category: a._catL, subcategory: a._subL, like: so(a.like), share: so(a.share), view: so(a.view),\n    thong_diep: a.thong_diep_chinh, kiem_luc: a.engagement_kiem_luc || '', bai_viet: a.bai_viet_url, link: a.ad_url }));\n\n// ===== 01 EXECUTIVE OVERVIEW: cau nhan dinh sinh tu so lieu (khong do AI viet) =====\nconst catTop = cay.flatMap((n) => n.category).filter((c) => c.ma !== '_').sort((x, y) => y.so_ad - x.so_ad);\nconst insight = [];\nif (catTop[0]) insight.push(`Category nhiều quảng cáo nhất: ${catTop[0].category} (${catTop[0].so_ad} ad, ${catTop[0].ty_le}%), tiếp theo ${catTop.slice(1, 3).map((c) => c.category + ' ' + c.ty_le + '%').join(', ')}.`);\nconst tang = xuHuong.filter((r) => r.tin_hieu === 'Tăng tỷ trọng');\nif (tang.length) insight.push(`Tỷ trọng trong ad mới 30 ngày tăng ở: ${tang.slice(0, 3).map((r) => r.category + ' (' + r.ad_moi_30_ngay + ' ad mới từ ' + r.page_ad_moi + ' Page)').join(', ')}.`);\nif (nhuCau[0]) insight.push(`Nhu cầu được nhắm nhiều nhất: ${nhuCau.filter((r) => r.ma !== 'khac').slice(0, 3).map((r) => r.nhu_cau + ' (' + r.ty_le + '%)').join(', ')}.`);\nif (doiThu[0]) insight.push(`Đối thủ hoạt động mạnh nhất: ${doiThu.slice(0, 3).map((p) => p.page_name + ' (' + p.so_ad + ' ad)').join(', ')}.`);\nif (creative.hook[0]) insight.push(`Hook phổ biến nhất: ${creative.hook[0].ten} (${creative.hook[0].ty_le}%); định dạng ${creative.dinh_dang.map((r) => r.ten + ' ' + r.ty_le + '%').join(', ')}.`);\nif (gia.so_usd) insight.push(`${gia.so_ad_co_gia}/${NP} ad công bố giá; giá USD phổ biến nhất ở phân khúc ${gia.phan_khuc.slice().sort((x, y) => y.so_ad - x.so_ad)[0].phan_khuc}.`);\nif (winScore[0]) insight.push(`Sản phẩm điểm Win cao nhất: ${winScore[0].ten_san_pham} (${winScore[0].subcategory}) – ${winScore[0].diem}/100, ${winScore[0].xep_hang}.`);\n\nreturn {\n  hom_nay: homNay, cap_nhat_luc: k.cap_nhat_luc, ngay_moc: ngayMoc,\n  kpi: { ad_trong_kho: all.length, ad_my_pham_tpcn: N, page: pages.size, dang_chay: giu.filter((a) => a.dang_chay === 'true').length,\n    ad_moi: adMoi.length, ngay_ad_moi: ngayHienThi, chay_tren_30_ngay: giu.filter((a) => (a._tuoi || 0) >= 30).length,\n    ty_le_khuyen_mai: pct(giu.filter((a) => a.co_khuyen_mai === true || a.co_khuyen_mai === 'true').length, N),\n    nhom_nhieu_nhat: catTop[0] ? catTop[0].category + ' (' + catTop[0].so_ad + ' ad)' : '—',\n    so_ad_moi_luot_nay: k.so_ad_moi_luot_nay, so_ad_thay_lai: k.so_ad_thay_lai, co_tuong_tac: tuongTac.length,\n    da_phan_tich: NP, co_gia: gia.so_ad_co_gia, thuong_hieu: new Set(ph.map((a) => normTen(a.thuong_hieu)).filter(Boolean)).size,\n    san_pham_cham_diem: winScore.length, ad_moi_30_ngay: nMoi,\n    lech_nganh: giu.filter((a) => a.nganh_lech).length, ngoai_danh_muc: giu.filter((a) => a.phan_tich_loi).length },\n  nganh: cay.filter((n) => n.so_ad).map((n) => ({ nganh: n.nganh, so_ad: n.so_ad, ty_le: n.ty_le })), insight,\n  xu_huong: { thang, theo_category: xuHuong }, cay: cay.filter((n) => n.so_ad),\n  win_score: { trong_so: W.trong_so, tieu_chi: TIEU_CHI, so_ad_toi_thieu: W.so_ad_toi_thieu, nguong: W.nguong,\n    so_san_pham: sanPham.length, san_pham: winScore.map(({ ads, _raw, key, ...p }) => p) },\n  doi_thu: doiThu, sov_theo_category: sovTheoCat,\n  nhu_cau: nhuCau, doi_tuong: doiTuong, nhu_cau_x_category: nhuCauXCat,\n  creative, gia, key_win: keyWin, co_hoi: coHoi,\n  tuong_tac: tuongTac, tuong_tac_trang_thai: ttTrangThai, ad_moi: adMoi, chay_lau: chayLau,\n  ads_giu: giu.map((a) => ({ ad_library_id: a.ad_library_id, page_name: a.page_name, nganh: a._ng, category: a._catL, subcategory: a._subL,\n    ten_san_pham: a.ten_san_pham || '', thuong_hieu: a.thuong_hieu || '',\n    nhu_cau: tags(a.nhu_cau).map((t) => lbl(SPEC.nhu_cau, t)).join(', '), doi_tuong: tags(a.doi_tuong).map((t) => lbl(SPEC.doi_tuong, t)).join(', '),\n    pain_point: a.pain_point || '', usp: a.usp || '', loai_usp: tags(a.loai_usp).map((t) => lbl(SPEC.loai_usp, t)).join(', '),\n    angle: lbl(SPEC.angle, a.angle), hook: a.hook || '', loai_hook: lbl(SPEC.loai_hook, a.loai_hook), dinh_dang: lbl(MEDIA, a.media),\n    gia: a.gia ?? '', gia_goc: a.gia_goc ?? '', tien_te: a.tien_te || '', uu_dai: tags(a.uu_dai).map((t) => lbl(SPEC.uu_dai, t)).join(', '),\n    thong_diep: a.thong_diep_chinh, cach_trien_khai: CACH[a.content_label] || a.content_label,\n    bat_dau: a.start_date, so_ngay_chay: a._tuoi, dang_chay: a.dang_chay === 'true' ? 'có' : 'không',\n    phat_hien: a.ngay_phat_hien, thay_lan_cuoi: a.lan_cuoi_thay, co_o_KH: a.co_o_KH,\n    like: a.like ?? '', share: a.share ?? '', view: a.view ?? '', tuong_tac: a.engagement_trang_thai || 'Chưa kiểm',\n    bai_viet: a.bai_viet_url || '', caption: a.noi_dung, link: a.ad_url, nguon: a.nguon })),\n};\n}\nconst VIEW = { tat_ca: 'Tất cả', ...NG };\nconst views = {};\nfor (const v of Object.keys(VIEW)) {\n  const r = tinh(v === 'tat_ca' ? giu : giu.filter((a) => a._ngMa === v));\n  if (v !== 'tat_ca') delete r.ads_giu;   // bang chi tiet tung ad chi can 1 ban (Google Sheet)\n  views[v] = r;\n}\nreturn [{ json: { ...views.tat_ca, view_ten: VIEW, views } }];\n"
+   },
+   "name": "Tổng hợp",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3120,
+    300
+   ],
+   "id": "n17"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Dung trang dashboard HTML (tu chua, khong can internet) tu ket qua Tong hop: 8 dashboard insight + phu luc.\nconst T = $input.first().json;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst vn = (d) => (d && /^\\d{4}-\\d{2}-\\d{2}/.test(d) ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : esc(d || '—'));\nconst num = (n) => (n === null || n === undefined || n === '' ? 'N/A' : Number(n).toLocaleString('vi-VN'));\nconst na = (v, f) => (v === null || v === undefined || v === '' ? '<span class=\"muted\">N/A</span>' : f ? f(v) : esc(v));\nconst link = (u, txt) => (u ? '<a href=\"' + esc(u) + '\" target=\"_blank\" rel=\"noopener\">' + esc(txt) + '</a>' : '');\n\n// Thanh ngang 1 mau (do lon). title = tooltip khi re chuot.\nconst bars = (rows, label, val, extra, opt = {}) => {\n  if (!rows.length) return '<p class=\"muted\">Chưa có dữ liệu.</p>';\n  const max = Math.max(1, ...rows.map((r) => r[val] || 0));\n  return '<div class=\"bars\">' + rows.map((r) => {\n    const tip = esc(r[label]) + ': ' + num(r[val]) + (extra ? ' · ' + esc(extra(r)) : '');\n    return '<div class=\"bar-row' + (opt.sub ? ' sub' : '') + (opt.cat ? '\" data-cat=\"' + esc(opt.cat(r)) : '') + '\" title=\"' + tip + '\"><div class=\"bar-label\">' + esc(r[label]) + '</div>' +\n      '<div class=\"bar-track\"><div class=\"bar\" style=\"width:' + Math.max(1.5, (100 * (r[val] || 0)) / max).toFixed(1) + '%\"></div></div>' +\n      '<div class=\"bar-val\">' + num(r[val]) + (extra ? ' <span class=\"muted\">' + esc(extra(r)) + '</span>' : '') + '</div></div>';\n  }).join('') + '</div>';\n};\nconst table = (cols, rows, empty, rc) => rows.length\n  ? '<div class=\"tbl-wrap\"><table><thead><tr>' + cols.map((c) => '<th' + (c.num ? ' class=\"num\"' : '') + '>' + esc(c.h) + '</th>').join('') +\n    '</tr></thead><tbody>' + rows.map((r) => '<tr' + (rc ? ' data-cat=\"' + esc(rc(r)) + '\"' : '') + '>' + cols.map((c) => '<td' + (c.num ? ' class=\"num\"' : '') + '>' + c.f(r) + '</td>').join('') + '</tr>').join('') +\n    '</tbody></table></div>'\n  : '<p class=\"muted\">' + esc(empty) + '</p>';\n// O nhiet (1 mau, dam dan theo gia tri)\nconst heat = (v, max) => '<td class=\"num heat\" style=\"--a:' + (max ? (0.08 + 0.72 * v / max).toFixed(2) : 0) + '\" title=\"' + v + ' ad\">' + (v || '<span class=\"muted\">·</span>') + '</td>';\nconst miniBars = (arr) => { const m = Math.max(1, ...arr); return '<span class=\"mini\" title=\"' + arr.join(' · ') + '\">' + arr.map((v) => '<i style=\"height:' + Math.max(2, (16 * v) / m).toFixed(0) + 'px\"></i>').join('') + '</span>'; };\nconst ring = (v) => { const r = 34, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, v || 0)) / 100;\n  return '<svg class=\"ring\" viewBox=\"0 0 84 84\" role=\"img\" aria-label=\"' + v + ' trên 100\"><circle cx=\"42\" cy=\"42\" r=\"' + r + '\" class=\"ring-bg\"/>' +\n    '<circle cx=\"42\" cy=\"42\" r=\"' + r + '\" class=\"ring-fg\" stroke-dasharray=\"' + (c * p).toFixed(1) + ' ' + c.toFixed(1) + '\" transform=\"rotate(-90 42 42)\"/>' +\n    '<text x=\"42\" y=\"48\" text-anchor=\"middle\">' + Math.round(v || 0) + '</text></svg>'; };\nconst badge = (h) => '<span class=\"badge b' + ({ 'Ưu tiên test': 3, 'Tiềm năng test': 2, 'Theo dõi': 1 }[h] || 0) + '\">' + esc(h || '—') + '</span>';\nconst sec = (id, so, ten, cau, body) => `<section data-sec=\"${id}\" class=\"sec\"><div class=\"sec-h\"><span class=\"sec-n\">${so}</span><div><h2>${esc(ten)}</h2><p class=\"q\">${esc(cau)}</p></div></div>${body}</section>`;\n\n// Than dashboard cho 1 bo du lieu (tat ca / tung nganh)\nfunction body(t) {\nconst k = t.kpi;\nconst ws = t.win_score;\nconst coPhanTich = k.da_phan_tich > 0;\nconst chuaPT = coPhanTich ? '' : '<p class=\"warn\">Chưa có ad nào được AI phân tích sâu. Chạy workflow <b>\"Phân tích sâu bằng AI\"</b> để có subcategory, nhu cầu, USP, hook, giá.</p>';\nconst phamVi = (n) => '<p class=\"cov\">Tính trên ' + num(n) + ' ad' + (n < k.ad_my_pham_tpcn ? ' đã phân tích sâu (trên ' + num(k.ad_my_pham_tpcn) + ' ad mỹ phẩm / TPCN)' : ' mỹ phẩm / TPCN') + '.</p>';\n\n// ---------- 01 ----------\nconst kpis = [\n  ['Ad mỹ phẩm / TPCN', num(k.ad_my_pham_tpcn), t.nganh.map((n) => esc(n.nganh) + ' ' + n.ty_le + '%').join(' · ')],\n  ['Page / đối thủ', num(k.page), num(k.thuong_hieu) + ' thương hiệu nhận diện được'],\n  ['Ad mới 30 ngày', num(k.ad_moi_30_ngay), 'bắt đầu trong 30 ngày trước ' + vn(t.ngay_moc)],\n  ['Chạy ≥ 30 ngày', num(k.chay_tren_30_ngay), 'tính tới ' + vn(t.ngay_moc)],\n  ['Đã phân tích sâu', num(k.da_phan_tich), num(k.co_gia) + ' ad công bố giá'],\n  ['Sản phẩm chấm điểm', num(k.san_pham_cham_diem), '≥ ' + ws.so_ad_toi_thieu + ' ad / sản phẩm'],\n];\nconst s1 = `<div class=\"kpis\">${kpis.map((x) => `<div class=\"kpi\"><div class=\"l\">${esc(x[0])}</div><div class=\"v\">${x[1]}</div><div class=\"n\">${x[2]}</div></div>`).join('')}</div>\n<div class=\"grid2\"><div class=\"card\"><h3>Nhận định chính</h3><ul class=\"ins\">${t.insight.map((s) => '<li>' + esc(s) + '</li>').join('') || '<li class=\"muted\">Chưa đủ dữ liệu.</li>'}</ul>\n<p class=\"cov\">Câu nhận định được sinh tự động từ số liệu bên dưới, không do AI viết.</p></div>\n<div class=\"card\"><h3>Ngành → Category</h3>${t.cay.map((n) => '<div class=\"ng\">' + esc(n.nganh) + ' <span class=\"muted\">' + num(n.so_ad) + ' ad · ' + n.ty_le + '%</span></div>' +\n  bars(n.category.map((c) => ({ ten: c.category, so_ad: c.so_ad, ty_le: c.ty_le })), 'ten', 'so_ad', (r) => r.ty_le + '%', { cat: (r) => r.ten })).join('')}</div></div>`;\n\n// ---------- 02 ----------\nconst xh = t.xu_huong;\nconst s2 = `<div class=\"card\"><h3>Tỷ trọng theo category: ad mới 30 ngày so với ad cũ hơn</h3>\n${table([\n  { h: 'Category', f: (r) => esc(r.category) }, { h: 'Ngành', f: (r) => esc(r.nganh) },\n  { h: 'Số ad', num: 1, f: (r) => num(r.so_ad) }, { h: 'Ad mới 30 ngày', num: 1, f: (r) => num(r.ad_moi_30_ngay) }, { h: 'Số Page có ad mới', num: 1, f: (r) => num(r.page_ad_moi) },\n  { h: '% trong ad mới', num: 1, f: (r) => r.ty_trong_ad_moi + '%' }, { h: '% trong ad cũ', num: 1, f: (r) => r.ty_trong_ad_cu + '%' },\n  { h: 'Tín hiệu', f: (r) => '<span class=\"sig s' + ({ 'Tăng tỷ trọng': 'u', 'Giảm tỷ trọng': 'd' }[r.tin_hieu] || 'n') + '\">' + ({ 'Tăng tỷ trọng': '▲ ', 'Giảm tỷ trọng': '▼ ' }[r.tin_hieu] || '') + esc(r.tin_hieu) + '</span>' },\n  { h: 'Ad theo tháng bắt đầu (' + xh.thang[0].slice(5) + '/' + xh.thang[0].slice(2, 4) + ' → ' + xh.thang[5].slice(5) + '/' + xh.thang[5].slice(2, 4) + ')', f: (r) => miniBars(r.theo_thang) },\n], xh.theo_category, 'Chưa có dữ liệu.', (r) => r.category)}\n<p class=\"cov\"><b>Đọc đúng:</b> kho hiện là ảnh chụp các ad <b>đang chạy</b> ngày ${vn(t.ngay_moc)}; ad đã dừng không có trong dữ liệu, nên tháng gần luôn nhiều ad hơn. Vì vậy chỉ so <b>tỷ trọng</b> giữa các category (ad mới 30 ngày so với ad cũ hơn), không kết luận thị trường tăng hay giảm tuyệt đối. Tín hiệu đến từ 1–2 Page (cột \"Số Page có ad mới\") là hoạt động của một nhà quảng cáo, chưa phải xu hướng ngành. Xu hướng thật cần chạy hằng ngày ít nhất 4–8 tuần.</p></div>`;\n\n// ---------- 03 ----------\nconst top = ws.san_pham[0];\nconst s3 = `${chuaPT}<div class=\"grid2\"><div class=\"card\"><h3>Category → Subcategory</h3>${t.cay.map((n) => n.category.map((c) =>\n  '<div data-cat=\"' + esc(c.category) + '\"><div class=\"cat-h\">' + esc(c.category) + ' <span class=\"muted\">' + esc(n.nganh) + ' · ' + num(c.so_ad) + ' ad · ' + num(c.page) + ' Page</span></div>' +\n  bars(c.sub.map((s) => ({ ten: s.subcategory, so_ad: s.so_ad, ty_le: s.ty_le, page: s.page })), 'ten', 'so_ad', (r) => r.page + ' Page', { sub: 1 }) + '</div>').join('')).join('')}</div>\n<div class=\"card\"><h3>Product Win Score – sản phẩm điểm cao nhất</h3>${top ? `<div class=\"hero\"><div><div class=\"hero-v\">${top.diem}<span>/100</span></div>\n<div class=\"hero-n\">${esc(top.ten_san_pham)}</div><div class=\"muted\">${esc(top.subcategory)} · ${esc(top.page_name)} · ${badge(top.xep_hang)}</div></div>${ring(top.diem)}</div>\n${ws.tieu_chi.map(([c, ten]) => '<div class=\"crit\"><div class=\"crit-h\"><span>' + esc(ten) + '</span><span class=\"muted\">Trọng số ' + (ws.trong_so[c] || 0) + '% · <b>' + na(top.diem_thanh_phan[c]) + '</b></span></div><div class=\"bar-track\"><div class=\"bar\" style=\"width:' + (top.diem_thanh_phan[c] || 0) + '%\"></div></div></div>').join('')}\n<p class=\"cov\">Dựa trên ${top.so_tieu_chi}/6 tiêu chí. Mô hình thử nghiệm: điểm và trọng số chỉnh trong node Cấu hình (<code>win_score</code>), chưa hiệu chỉnh bằng kết quả bán hàng thật.</p>`\n  : '<p class=\"muted\">Chưa có sản phẩm đủ dữ liệu để chấm điểm.</p>'}</div></div>\n<div class=\"card\"><h3>Bảng xếp hạng Product Win Score (${num(ws.san_pham.length)} sản phẩm có ≥ ${ws.so_ad_toi_thieu} ad)</h3>\n${table([\n  { h: '#', num: 1, f: (r) => ws.san_pham.indexOf(r) + 1 },\n  { h: 'Sản phẩm', f: (r) => '<b>' + esc(r.ten_san_pham) + '</b><div class=\"muted\">' + esc(r.page_name) + '</div>' },\n  { h: 'Subcategory', f: (r) => esc(r.subcategory) + '<div class=\"muted\">' + esc(r.category) + '</div>' },\n  { h: 'Điểm', num: 1, f: (r) => '<b>' + r.diem + '</b>' }, { h: 'Xếp hạng', f: (r) => badge(r.xep_hang) },\n  ...ws.tieu_chi.map(([c, , ngan]) => ({ h: ngan, num: 1, f: (r) => na(r.diem_thanh_phan[c]) })),\n  { h: 'Số ad', num: 1, f: (r) => num(r.so_ad) }, { h: 'Tuổi ad (trung vị)', num: 1, f: (r) => na(r.tuoi_trung_vi, (v) => v + ' ngày') },\n  { h: 'Like bài viết', num: 1, f: (r) => na(r.like_cao_nhat, num) },\n], ws.san_pham.slice(0, 60), 'Chưa có sản phẩm đủ dữ liệu.', (r) => r.category)}\n<details class=\"cov\"><summary>Cách tính từng tiêu chí</summary><ul>\n<li><b>Nhu cầu thị trường</b>: số ad trên toàn thị trường nhắm cùng nhu cầu chính của sản phẩm → xếp hạng phần trăm.</li>\n<li><b>Duy trì quảng cáo</b>: tuổi trung vị các ad của sản phẩm (từ ngày bắt đầu tới ngày thấy lần cuối) → xếp hạng phần trăm.</li>\n<li><b>Nhân rộng</b>: số ad của sản phẩm → xếp hạng phần trăm.</li>\n<li><b>Khác biệt USP</b>: độ hiếm của loại USP chính trong cùng subcategory (so với ad của sản phẩm khác); không nêu USP = 0.</li>\n<li><b>Giá và Offer</b>: có công bố giá = 50, mỗi loại ưu đãi = 25 (tối đa 2).</li>\n<li><b>Cạnh tranh</b>: càng ít thương hiệu / Page khác bán cùng subcategory càng cao → xếp hạng phần trăm.</li>\n<li>Sản phẩm = thương hiệu + subcategory (không có thương hiệu: Page + subcategory). Tiêu chí thiếu dữ liệu ghi N/A và trọng số chia lại cho các tiêu chí còn lại. Like bài viết chỉ hiển thị, không tính điểm (mới đọc được ${num(k.co_tuong_tac)} ad).</li></ul></details></div>`;\n\n// ---------- 04 ----------\nconst s4 = `<div class=\"card\"><h3>Đối thủ hoạt động mạnh (${num(t.doi_thu.length)} Page)</h3>\n${table([\n  { h: 'Page', f: (r) => link(r.link, r.page_name) + (r.thuong_hieu ? '<div class=\"muted\">' + esc(r.thuong_hieu) + '</div>' : '') },\n  { h: 'Số ad', num: 1, f: (r) => num(r.so_ad) }, { h: 'Share of voice', num: 1, f: (r) => r.sov + '%' },\n  { h: 'Ad mới 30 ngày', num: 1, f: (r) => num(r.ad_moi_30_ngay) },\n  { h: 'Tuổi ad trung vị / dài nhất', num: 1, f: (r) => na(r.tuoi_trung_vi) + ' / ' + num(r.tuoi_max) + ' ngày' },\n  { h: 'Subcategory chính', f: (r) => esc(r.sub_chinh) }, { h: 'Hook chính', f: (r) => na(r.hook_chinh) },\n  { h: 'Angle chính', f: (r) => na(r.angle_chinh) }, { h: 'Định dạng', f: (r) => esc(r.dinh_dang) },\n  { h: '% ad có giá', num: 1, f: (r) => r.ty_le_co_gia + '%' },\n], t.doi_thu.slice(0, 25), 'Chưa có Page nào.')}\n${t.doi_thu.length > 25 ? '<p class=\"cov\">Hiển thị 25 Page nhiều ad nhất; đủ danh sách ở Google Sheet, tab 04_doi_thu.</p>' : ''}</div>\n<div class=\"card\"><h3>Ai dẫn đầu từng category</h3>${table([\n  { h: 'Category', f: (r) => esc(r.category) }, { h: 'Số ad', num: 1, f: (r) => num(r.so_ad) }, { h: 'Số Page', num: 1, f: (r) => num(r.so_page) },\n  { h: 'Top 3 Page (share of voice trong category)', f: (r) => esc(r.top_page) }], t.sov_theo_category, '', (r) => r.category)}</div>`;\n\n// ---------- 05 ----------\nconst mx = t.nhu_cau_x_category, mxMax = Math.max(0, ...mx.dong.flatMap((d) => d.so));\nconst s5 = `${chuaPT}${phamVi(k.da_phan_tich)}<div class=\"grid2\"><div class=\"card\"><h3>Nhu cầu khách hàng được nhắm tới</h3>${bars(t.nhu_cau.slice(0, 12), 'nhu_cau', 'so_ad', (r) => r.ty_le + '%')}</div>\n<div class=\"card\"><h3>Đối tượng khách hàng</h3>${bars(t.doi_tuong, 'doi_tuong', 'so_ad', (r) => r.ty_le + '%')}\n${table([{ h: 'Đối tượng', f: (r) => esc(r.doi_tuong) }, { h: 'Nhu cầu nhắm nhiều nhất', f: (r) => esc(r.nhu_cau_chinh) }], t.doi_tuong, '')}</div></div>\n<div class=\"card\"><h3>Nhu cầu × Category (số ad)</h3>${mx.dong.length ? '<div class=\"tbl-wrap\"><table class=\"mx\"><thead><tr><th>Nhu cầu</th>' + mx.cot.map((c) => '<th class=\"num\">' + esc(c) + '</th>').join('') +\n  '</tr></thead><tbody>' + mx.dong.map((d) => '<tr><td>' + esc(d.nhu_cau) + '</td>' + d.so.map((v) => heat(v, mxMax)).join('') + '</tr>').join('') + '</tbody></table></div>' : '<p class=\"muted\">Chưa có dữ liệu.</p>'}</div>\n<div class=\"card\"><h3>Pain point tiêu biểu theo nhu cầu</h3>${table([\n  { h: 'Nhu cầu', f: (r) => esc(r.nhu_cau) }, { h: 'Số ad', num: 1, f: (r) => num(r.so_ad) }, { h: 'Số Page', num: 1, f: (r) => num(r.so_page) },\n  { h: 'Category chính', f: (r) => esc(r.category_chinh) }, { h: 'Pain point (từ ad chạy lâu nhất)', f: (r) => na(r.pain_point) }],\n  t.nhu_cau.filter((r) => r.ma !== 'khac').slice(0, 12), 'Chưa có dữ liệu.')}</div>`;\n\n// ---------- 06 ----------\nconst cr = t.creative;\nconst crTable = (rows, ten) => table([{ h: ten, f: (r) => esc(r.ten) }, { h: 'Số ad', num: 1, f: (r) => num(r.so_ad) }, { h: '%', num: 1, f: (r) => r.ty_le + '%' },\n  { h: 'Tuổi ad trung vị', num: 1, f: (r) => na(r.tuoi_trung_vi, (v) => v + ' ngày') }, { h: '% chạy ≥ 30 ngày', num: 1, f: (r) => r.ty_le_tren_30_ngay + '%' }], rows, 'Chưa có dữ liệu.');\nconst s6 = `${chuaPT}<div class=\"grid2\"><div class=\"card\"><h3>Loại hook</h3>${bars(cr.hook, 'ten', 'so_ad', (r) => r.ty_le + '%')}${crTable(cr.hook, 'Hook')}</div>\n<div class=\"card\"><h3>Angle (góc truyền thông)</h3>${bars(cr.angle, 'ten', 'so_ad', (r) => r.ty_le + '%')}${crTable(cr.angle, 'Angle')}</div></div>\n<div class=\"grid2\"><div class=\"card\"><h3>Định dạng</h3>${crTable(cr.dinh_dang, 'Định dạng')}</div><div class=\"card\"><h3>Cách triển khai nội dung</h3>${crTable(cr.cach_trien_khai, 'Cách triển khai')}</div></div>\n<div class=\"card\"><h3>Hook của các ad duy trì lâu nhất</h3>${table([\n  { h: 'Hook (dịch tiếng Việt)', f: (r) => esc(r.hook) }, { h: 'Loại', f: (r) => esc(r.loai_hook) }, { h: 'Angle', f: (r) => esc(r.angle) },\n  { h: 'Định dạng', f: (r) => esc(r.dinh_dang) }, { h: 'Số ngày', num: 1, f: (r) => num(r.so_ngay) },\n  { h: 'Page · subcategory', f: (r) => esc(r.page_name) + '<div class=\"muted\">' + esc(r.subcategory) + '</div>' }, { h: '', f: (r) => link(r.link, 'Xem ad') }],\n  cr.hook_chay_lau, 'Chưa có dữ liệu.', (r) => r.category)}\n<p class=\"cov\">\"Duy trì\" = tuổi của ad tới ngày ${vn(t.ngay_moc)} (ad vẫn đang chạy), không phải tổng thời gian chạy đã quan sát. Chưa có số chi tiêu / reach để biết ad nào hiệu quả.</p></div>`;\n\n// ---------- 07 ----------\nconst g = t.gia;\nconst s7 = `${chuaPT}<p class=\"cov\">${num(g.so_ad_co_gia)}/${num(g.so_ad_phan_tich)} ad đã phân tích có công bố giá (${num(g.so_usd)} ghi USD, ${num(g.so_khr)} ghi riel${g.khr_trung_vi ? ', trung vị ' + num(g.khr_trung_vi) + ' ៛' : ''}). Giá riel không quy đổi. Phân khúc chỉ tính trên ad ghi USD, nên là mẫu nhỏ.</p>\n<div class=\"grid2\"><div class=\"card\"><h3>Phân khúc giá (USD)</h3>${bars(g.phan_khuc, 'phan_khuc', 'so_ad')}</div>\n<div class=\"card\"><h3>Chiến thuật ưu đãi</h3>${bars(g.uu_dai.filter((r) => r.ma !== 'khong_co'), 'uu_dai', 'so_ad', (r) => r.ty_le + '%')}\n<p class=\"cov\">${num((g.uu_dai.find((r) => r.ma === 'khong_co') || {}).so_ad || 0)} ad không có ưu đãi. ${g.so_ad_co_gia_goc ? 'Mức giảm giá trung vị ' + g.giam_gia_trung_vi + '% (' + g.so_ad_co_gia_goc + ' ad ghi cả giá gốc).' : ''}</p></div></div>\n<div class=\"card\"><h3>Giá theo subcategory (USD)</h3>${table([\n  { h: 'Subcategory', f: (r) => esc(r.subcategory) }, { h: 'Số ad có giá', num: 1, f: (r) => num(r.so_ad_co_gia) },\n  { h: 'Thấp nhất', num: 1, f: (r) => '$' + r.gia_thap }, { h: 'Trung vị', num: 1, f: (r) => '<b>$' + r.gia_trung_vi + '</b>' }, { h: 'Cao nhất', num: 1, f: (r) => '$' + r.gia_cao },\n  { h: 'Phân khúc', f: (r) => esc(r.phan_khuc) }], g.theo_sub, 'Chưa có ad nào ghi giá USD.', (r) => r.category)}</div>`;\n\n// ---------- 08 ----------\nconst PART = [['product', 'Winning Product', 'Sản phẩm và nhu cầu'], ['audience', 'Winning Audience', 'Đối tượng và pain point'], ['usp', 'Winning USP', 'Lợi điểm khác biệt'],\n  ['angle', 'Winning Angle', 'Góc truyền thông'], ['creative', 'Winning Creative', 'Hook, định dạng'], ['offer', 'Winning Offer', 'Giá, ưu đãi']];\nconst s8 = `${chuaPT}<div class=\"kw-grid\">${t.key_win.map((w, i) => `<div class=\"card kw\" data-cat=\"${esc(w.category)}\"><div class=\"kw-h\"><div><div class=\"muted\">Top ${i + 1} · ${esc(w.subcategory)}</div><h3>${esc(w.ten_san_pham)}</h3>\n<div class=\"muted\">${esc(w.page_name)} · ${num(w.so_ad)} ad · tuổi trung vị ${na(w.tuoi_trung_vi)} ngày</div></div>${ring(w.diem)}</div>\n${PART.map(([c, ten, mo]) => `<div class=\"kw-row\"><div class=\"kw-l\">${esc(ten)}<span>${esc(mo)}</span></div><div>${esc(w.cong_thuc[c])}</div></div>`).join('<div class=\"plus\">+</div>')}\n<div class=\"hyp\"><b>= Winning Strategy Hypothesis</b><p>${esc(w.gia_thuyet)}</p></div></div>`).join('') || '<p class=\"muted\">Chưa có sản phẩm đủ dữ liệu.</p>'}</div>\n<p class=\"cov\">Mỗi yếu tố là giá trị xuất hiện nhiều nhất trong các ad của sản phẩm (kèm số ad). Đây là <b>giả thuyết để test, chưa kiểm chứng</b>: dữ liệu chưa có doanh số, chi tiêu hay tỷ lệ chuyển đổi.</p>\n<div class=\"card\"><h3>Cơ hội: subcategory có ad duy trì lâu nhưng ít người bán</h3>${table([\n  { h: 'Subcategory', f: (r) => esc(r.subcategory) + '<div class=\"muted\">' + esc(r.category) + '</div>' }, { h: 'Số ad', num: 1, f: (r) => num(r.so_ad) },\n  { h: 'Thương hiệu / Page bán', num: 1, f: (r) => num(r.nguoi_ban) }, { h: 'Tuổi ad trung vị', num: 1, f: (r) => na(r.tuoi_trung_vi, (v) => v + ' ngày') },\n  { h: 'Nhu cầu chính', f: (r) => na(r.nhu_cau_chinh) }, { h: 'Điểm cơ hội', num: 1, f: (r) => '<b>' + r.diem_co_hoi + '</b>' }],\n  t.co_hoi, 'Chưa đủ dữ liệu (cần subcategory có ≥ 3 ad).', (r) => r.category)}\n<p class=\"cov\">Điểm cơ hội = trung bình xếp hạng phần trăm của \"tuổi ad trung vị\" (cao = nhu cầu đã được duy trì) và \"số người bán\" (thấp = ít cạnh tranh).</p></div>`;\n\n// ---------- Phu luc ----------\nconst s9 = `<div class=\"card\"><h3>Quảng cáo mới phát hiện ngày ${vn(k.ngay_ad_moi)} (${num(t.ad_moi.length)})</h3>\n${table([{ h: 'Page', f: (r) => esc(r.page_name) }, { h: 'Category · Subcategory', f: (r) => esc(r.category) + '<div class=\"muted\">' + esc(r.subcategory) + '</div>' },\n  { h: 'Thông điệp chính', f: (r) => esc(r.thong_diep) }, { h: 'Caption (gốc)', f: (r) => '<div class=\"cap\">' + esc(r.caption) + '</div>' },\n  { h: 'Bắt đầu', f: (r) => vn(r.bat_dau) }, { h: '', f: (r) => link(r.link, 'Xem ad') }], t.ad_moi.slice(0, 30), 'Chưa có ad mới.', (r) => r.category)}</div>\n<div class=\"card\"><h3>Tương tác của bài viết gốc (${num(t.tuong_tac.length)} ad có số)</h3>\n<p class=\"cov\">Số like / share của <b>bài viết trên Page</b> trùng nội dung ad (gồm tương tác tự nhiên), không phải riêng của ad. ${t.tuong_tac_trang_thai.map((x) => esc(x.trang_thai) + ' ' + num(x.so_ad)).join(' · ')}.</p>\n${table([{ h: 'Page', f: (r) => esc(r.page_name) }, { h: 'Subcategory', f: (r) => esc(r.subcategory) }, { h: 'Like', num: 1, f: (r) => na(r.like, num) },\n  { h: 'Share', num: 1, f: (r) => na(r.share, num) }, { h: 'Thông điệp chính', f: (r) => esc(r.thong_diep) },\n  { h: '', f: (r) => link(r.bai_viet, 'Bài viết') + ' ' + link(r.link, 'Ad') }], t.tuong_tac.slice(0, 20), 'Chưa có ad nào có số tương tác.', (r) => r.category)}</div>`;\n\nconst S = { s1, s2, s3, s4, s5, s6, s7, s8, s9 };\nreturn NAV.map((n) => sec(n[0], n[1], n[2], n[3], S[n[0]])).join('');\n}\nconst NAV = [['s1', '01', 'Executive Overview', 'Bức tranh tổng quan thị trường'], ['s2', '02', 'Market Trend', 'Category nào tăng, giảm tỷ trọng quảng cáo?'],\n  ['s3', '03', 'Product Intelligence', 'Sản phẩm nào có tín hiệu tốt?'], ['s4', '04', 'Competitor Intelligence', 'Đối thủ nào hoạt động mạnh?'],\n  ['s5', '05', 'Customer Intelligence', 'Khách hàng đang được tiếp cận bằng nhu cầu nào?'],\n  ['s6', '06', 'Creative Intelligence', 'Hook, Angle, Format nào được dùng nhiều và duy trì lâu?'],\n  ['s7', '07', 'Pricing & Offer', 'Phân khúc giá và chiến thuật bán hàng'], ['s8', '08', 'Key Win & Opportunity', 'Nên ưu tiên nghiên cứu và test sản phẩm nào?'],\n  ['s9', '+', 'Phụ lục', 'Ad mới phát hiện, tương tác bài viết']];\nconst VIEWS = T.views || { tat_ca: T };\nconst CATS = [...new Set(T.cay.flatMap((n) => n.category.map((c) => c.category)))];\nconst t = T, k = T.kpi;\n\nconst html = `<!doctype html>\n<html lang=\"vi\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Meta Ads Campuchia – Insight</title>\n<style>\n:root{color-scheme:light;--bg:#f4f5f3;--card:#fcfcfb;--fg:#0b0b0b;--fg2:#52514e;--muted:#6e6d68;--line:#e2e1dc;--accent:#2a78d6;--track:#e6edf7;--warn-bg:#fff6e0;--warn-fg:#6b4a00;--up:#0f6e3f;--down:#a3332f}\n@media (prefers-color-scheme:dark){:root:not([data-theme=\"light\"]){color-scheme:dark;--bg:#121211;--card:#1a1a19;--fg:#f0efec;--fg2:#c3c2b7;--muted:#9a998f;--line:#2e2d2a;--accent:#3987e5;--track:#22303f;--warn-bg:#3a2f12;--warn-fg:#f3d58a;--up:#5cc28a;--down:#ee8a85}}\n:root[data-theme=\"dark\"]{color-scheme:dark;--bg:#121211;--card:#1a1a19;--fg:#f0efec;--fg2:#c3c2b7;--muted:#9a998f;--line:#2e2d2a;--accent:#3987e5;--track:#22303f;--warn-bg:#3a2f12;--warn-fg:#f3d58a;--up:#5cc28a;--down:#ee8a85}\n*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:110px}\nbody{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,\"Segoe UI\",Roboto,\"Noto Sans Khmer\",\"Khmer OS\",sans-serif}\nheader{padding:28px 16px 8px;max-width:1240px;margin:0 auto}h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}.sub{color:var(--muted);font-size:13px}\nnav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}\nnav .in{max-width:1240px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}\nnav a{white-space:nowrap;padding:6px 10px;border-radius:999px;color:var(--fg2);text-decoration:none;font-size:13px;border:1px solid var(--line);background:var(--card)}\nnav a:hover{border-color:var(--accent);color:var(--fg)}nav a b{color:var(--accent);margin-right:4px;font-weight:600}\nmain{max-width:1240px;margin:0 auto;padding:8px 16px 56px}.sec{padding-top:28px}\n.sec-h{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}.sec-n{font:600 13px/1 ui-monospace,monospace;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:6px 7px;margin-top:3px}\nh2{font-size:19px;margin:0}.q{margin:2px 0 0;color:var(--muted)}h3{font-size:14px;margin:0 0 12px}\n.muted{color:var(--muted)}.cov{font-size:12px;color:var(--muted);margin:8px 0 12px}.cov code{font-size:11px}\n.warn{background:var(--warn-bg);color:var(--warn-fg);padding:10px 14px;border-radius:8px;font-size:13px}\n.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}\n@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}@media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}\n.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}\n.kpi .v{font-size:28px;font-weight:650;margin:2px 0;font-variant-numeric:tabular-nums}.kpi .l{font-size:12px;color:var(--muted)}.kpi .n{font-size:12px;color:var(--muted)}\n.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;margin-bottom:16px}.card{margin-bottom:16px}.grid2>.card{margin-bottom:0}\n.ins{margin:0;padding-left:18px}.ins li{margin-bottom:6px}\n.ng{font-weight:600;margin:4px 0 8px}.cat-h{font-weight:600;margin:14px 0 6px}.cat-h:first-of-type{margin-top:0}\n.bars{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}.bar-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 104px;gap:10px;align-items:center}\n.bar-row.sub .bar-label{padding-left:12px;color:var(--fg2)}\n.bar-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar-track{background:var(--track);border-radius:4px;height:12px}\n.bar{background:var(--accent);height:12px;border-radius:4px}.bar-val{font-variant-numeric:tabular-nums;font-size:13px}\n.tbl-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}\nth,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px}\ntd.num,th.num{text-align:right;font-variant-numeric:tabular-nums}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}\ntbody tr:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}\n.heat{background:color-mix(in srgb,var(--accent) calc(var(--a)*100%),transparent)}table.mx td,table.mx th{text-align:center}table.mx td:first-child,table.mx th:first-child{text-align:left}\n.mini{display:inline-flex;gap:2px;align-items:flex-end;height:18px}.mini i{display:block;width:7px;background:var(--accent);border-radius:2px 2px 0 0}\n.sig{white-space:nowrap;font-weight:600}.sig.su{color:var(--up)}.sig.sd{color:var(--down)}.sig.sn{color:var(--muted);font-weight:400}\n.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);white-space:nowrap}\n.badge.b3{background:var(--accent);color:#fff;border-color:var(--accent)}.badge.b2{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:transparent}.badge.b1{color:var(--fg2)}\n.hero{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.hero-v{font-size:40px;font-weight:700;line-height:1}.hero-v span{font-size:18px;color:var(--muted);font-weight:500}.hero-n{font-weight:600;margin:6px 0 2px}\n.ring{width:84px;height:84px;flex:none}.ring-bg{fill:none;stroke:var(--track);stroke-width:8}.ring-fg{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round}.ring text{fill:var(--fg);font:700 20px system-ui}\n.crit{margin-bottom:10px}.crit-h{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;gap:8px}\ndetails summary{cursor:pointer}details ul{margin:6px 0 0;padding-left:18px}\n.kw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}.kw .kw-h{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}.kw h3{margin:2px 0}\n.kw-row{display:grid;grid-template-columns:150px 1fr;gap:10px;font-size:13px}.kw-l{font-weight:600}.kw-l span{display:block;font-weight:400;color:var(--muted);font-size:12px}\n.plus{color:var(--muted);font-size:12px;margin:4px 0 4px 4px}.hyp{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.hyp b{color:var(--accent)}.hyp p{margin:6px 0 0}\n.view{display:none}.view.on{display:block}.off{display:none!important}\n.filters{padding-top:0;align-items:center;gap:14px;flex-wrap:wrap;overflow:visible}.filters label{font-size:13px;color:var(--fg2);display:flex;gap:6px;align-items:center}\n.filters select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;max-width:220px}.fnote{font-size:12px;color:var(--muted)}\n.cap{max-width:420px}footer{max-width:1240px;margin:0 auto;padding:0 16px 40px;font-size:12px;color:var(--muted)}\n@media (max-width:560px){.bar-row{grid-template-columns:96px 1fr 64px}.bar-val .muted{display:none}.grid2,.kw-grid{grid-template-columns:1fr}.kw-row{grid-template-columns:1fr}.hero-v{font-size:32px}}\n</style></head><body>\n<header><h1>Meta Ads Intelligence – Campuchia (mỹ phẩm & TPCN)</h1>\n<div class=\"sub\">Cập nhật ${vn(t.hom_nay)} · Dữ liệu ad đang chạy tới ${vn(t.ngay_moc)} · Nguồn: Meta Ad Library (SearchAPI), lọc tiếng Khmer, phân loại bằng AI${k.lech_nganh ? ' · ' + k.lech_nganh + ' ad AI xếp khác ngành ban đầu' : ''}</div></header>\n<nav><div class=\"in\">${NAV.map((n) => `<a href=\"#${n[0]}\" data-go=\"${n[0]}\"><b>${n[1]}</b>${esc(n[2])}</a>`).join('')}</div>\n<div class=\"in filters\"><label>Ngành <select id=\"f-ng\">${Object.entries(T.view_ten || { tat_ca: 'Tất cả' }).map(([v, ten]) => `<option value=\"${v}\">${esc(ten)}</option>`).join('')}</select></label>\n<label>Category <select id=\"f-cat\"><option value=\"\">Tất cả category</option>${CATS.map((c) => `<option>${esc(c)}</option>`).join('')}</select></label>\n<span class=\"fnote\">Ngành: tính lại toàn bộ số liệu · Category: lọc các dòng / thẻ có category</span></div></nav>\n<main>${Object.entries(VIEWS).map(([v, tv]) => `<div class=\"view${v === 'tat_ca' ? ' on' : ''}\" data-view=\"${v}\">${body(tv)}</div>`).join('')}</main>\n<script>\n(function () {\n  var ng = document.getElementById('f-ng'), cat = document.getElementById('f-cat');\n  function ap(luu) {\n    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('on', v.dataset.view === ng.value); });\n    var c = cat.value;\n    document.querySelectorAll('[data-cat]').forEach(function (e) { e.classList.toggle('off', !!c && e.dataset.cat !== c); });\n    if (luu) try { localStorage.setItem('loc_dashboard', JSON.stringify([ng.value, c])); } catch (e) {}\n  }\n  ng.onchange = cat.onchange = function () { ap(true); };\n  try { var s = JSON.parse(localStorage.getItem('loc_dashboard') || 'null'); if (s) { ng.value = s[0]; cat.value = s[1]; } } catch (e) {}\n  if (!ng.value) ng.value = 'tat_ca';\n  ap(false);\n  document.querySelectorAll('nav a[data-go]').forEach(function (a) {\n    a.onclick = function (e) { var x = document.querySelector('.view.on [data-sec=\"' + a.dataset.go + '\"]'); if (x) { e.preventDefault(); x.scrollIntoView({ behavior: 'smooth' }); } };\n  });\n})();\n</script>\n<footer><b>Cách đọc:</b> số ad là số quảng cáo <b>quan sát được</b> trên Meta Ad Library, không phải doanh số hay chi tiêu (Meta không công bố reach / chi tiêu cho ad thương mại ở Campuchia).\nCategory, subcategory, nhu cầu, USP, angle, hook, giá do AI đọc từ caption, <b>chưa có người duyệt</b>. N/A = không có dữ liệu.</footer>\n</body></html>`;\nreturn [{ json: { html, ten_file: 'dashboard_' + t.hom_nay + '.html' } }];\n"
+   },
+   "name": "Dựng dashboard HTML",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3340,
+    300
+   ],
+   "id": "n18"
+  },
+  {
+   "parameters": {
+    "operation": "toText",
+    "sourceProperty": "html",
+    "options": {
+     "fileName": "dashboard.html"
+    }
+   },
+   "name": "File dashboard",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    3560,
+    300
+   ],
+   "id": "n19"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "/home/node/.n8n-files/dashboard/dashboard_moi_nhat.html",
+    "options": {}
+   },
+   "name": "Lưu dashboard_moi_nhat.html",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    3780,
+    240
+   ],
+   "id": "n20"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "=/home/node/.n8n-files/dashboard/{{ $('Dựng dashboard HTML').first().json.ten_file }}",
+    "options": {}
+   },
+   "name": "Lưu dashboard theo ngày",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    3780,
+    360
+   ],
+   "id": "n21"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "g1",
+       "leftValue": "={{ $('Cấu hình').first().json.google_sheet_id }}",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       },
+       "rightValue": ""
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "name": "Có Google Sheet?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    3340,
+    500
+   ],
+   "id": "n22"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Cấu hình').first().json.google_sheet_id }}?fields=sheets.properties.title",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googleSheetsOAuth2Api",
+    "options": {
+     "timeout": 60000
+    }
+   },
+   "name": "Sheets: đọc danh sách tab",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3560,
+    500
+   ],
+   "id": "n23",
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000
+  },
+  {
+   "parameters": {
+    "jsCode": "// Chuyen ket qua Tong hop thanh cac tab Google Sheet theo 8 dashboard (ghi de toan bo moi luot).\nconst t = $('Tổng hợp').first().json;\nconst cfg = $('Cấu hình').first().json;\nconst S = (v) => (v === null || v === undefined ? '' : String(v));\nconst toRows = (arr, cols) => [cols.map((c) => c[0])].concat(arr.map((r) => cols.map((c) => S(typeof c[1] === 'function' ? c[1](r) : r[c[1]]))));\nconst k = t.kpi, ws = t.win_score;\nconst tabs = {\n  '01_tong_quan': [['Chỉ số', 'Giá trị'], ['Cập nhật', t.hom_nay], ['Dữ liệu ad đang chạy tới', t.ngay_moc],\n    ['Ad mỹ phẩm / TPCN', S(k.ad_my_pham_tpcn)], ['Ad tiếng Khmer trong kho', S(k.ad_trong_kho)], ['Page', S(k.page)],\n    ['Thương hiệu nhận diện được', S(k.thuong_hieu)], ['Ad mới 30 ngày', S(k.ad_moi_30_ngay)], ['Chạy ≥ 30 ngày', S(k.chay_tren_30_ngay)],\n    ['Đã phân tích sâu bằng AI', S(k.da_phan_tich)], ['Ad công bố giá', S(k.co_gia)], ['Sản phẩm chấm Win Score', S(k.san_pham_cham_diem)]]\n    .concat(t.nganh.map((n) => ['Ngành ' + n.nganh, n.so_ad + ' ad (' + n.ty_le + '%)']))\n    .concat([[''], ['Nhận định chính (sinh tự động từ số liệu)']]).concat(t.insight.map((s) => [s]))\n    .concat([[''], ['Ghi chú', 'Số ad quan sát được trên Meta Ad Library, không phải doanh số. Phân loại do AI, chưa có người duyệt.']]),\n  '02_xu_huong': toRows(t.xu_huong.theo_category, [['Category', 'category'], ['Ngành', 'nganh'], ['Số ad', 'so_ad'], ['Ad mới 30 ngày', 'ad_moi_30_ngay'], ['Số Page có ad mới', 'page_ad_moi'],\n    ['% trong ad mới', 'ty_trong_ad_moi'], ['% trong ad cũ', 'ty_trong_ad_cu'], ['Tín hiệu', 'tin_hieu'],\n    ...t.xu_huong.thang.map((m, i) => ['Bắt đầu ' + m, (r) => r.theo_thang[i]])])\n    .concat([[''], ['Lưu ý: ảnh chụp ad đang chạy; chỉ so tỷ trọng giữa category, không phải tăng/giảm tuyệt đối.']]),\n  '03_danh_muc': [['Ngành', 'Category', 'Subcategory', 'Số ad', 'Tỷ lệ %', 'Số Page', 'Tuổi ad trung vị (ngày)']]\n    .concat(t.cay.flatMap((n) => n.category.flatMap((c) => c.sub.map((s) => [n.nganh, c.category, s.subcategory, S(s.so_ad), S(s.ty_le), S(s.page), S(s.tuoi_trung_vi)])))),\n  '03_win_score': toRows(ws.san_pham, [['Sản phẩm', 'ten_san_pham'], ['Thương hiệu', 'thuong_hieu'], ['Page', 'page_name'], ['Subcategory', 'subcategory'],\n    ['Category', 'category'], ['Điểm', 'diem'], ['Xếp hạng', 'xep_hang'], ['Số tiêu chí có dữ liệu', 'so_tieu_chi'],\n    ...ws.tieu_chi.map(([c, ten]) => [ten + ' (' + (ws.trong_so[c] || 0) + '%)', (r) => r.diem_thanh_phan[c]]),\n    ['Số ad', 'so_ad'], ['Số Page', 'so_page'], ['Tuổi ad trung vị', 'tuoi_trung_vi'], ['Nhu cầu chính', 'nhu_cau_chinh'],\n    ['Loại USP chính', 'loai_usp_chinh'], ['Like bài viết cao nhất (không tính điểm)', 'like_cao_nhat']]),\n  '04_doi_thu': toRows(t.doi_thu, [['Page', 'page_name'], ['Thương hiệu', 'thuong_hieu'], ['Số ad', 'so_ad'], ['Share of voice %', 'sov'],\n    ['Ad mới 30 ngày', 'ad_moi_30_ngay'], ['Tuổi ad trung vị', 'tuoi_trung_vi'], ['Tuổi ad dài nhất', 'tuoi_max'], ['Subcategory chính', 'sub_chinh'],\n    ['Hook chính', 'hook_chinh'], ['Angle chính', 'angle_chinh'], ['Định dạng', 'dinh_dang'], ['% ad có giá', 'ty_le_co_gia'],\n    ['Ad chạy từ', 'ad_chay_tu'], ['Link Ad Library', 'link']]),\n  '05_khach_hang': toRows(t.nhu_cau, [['Nhu cầu', 'nhu_cau'], ['Số ad', 'so_ad'], ['Tỷ lệ %', 'ty_le'], ['Số Page', 'so_page'],\n    ['Tuổi ad trung vị', 'tuoi_trung_vi'], ['Category chính', 'category_chinh'], ['Pain point tiêu biểu', 'pain_point']])\n    .concat([[''], ['Đối tượng', 'Số ad', 'Tỷ lệ %', 'Nhu cầu nhắm nhiều nhất']]).concat(t.doi_tuong.map((r) => [r.doi_tuong, S(r.so_ad), S(r.ty_le), r.nhu_cau_chinh])),\n  '06_creative': [['Nhóm', 'Giá trị', 'Số ad', 'Tỷ lệ %', 'Tuổi ad trung vị', '% chạy ≥ 30 ngày', 'Ví dụ hook']]\n    .concat([['Hook', t.creative.hook], ['Angle', t.creative.angle], ['Định dạng', t.creative.dinh_dang], ['Cách triển khai', t.creative.cach_trien_khai]]\n      .flatMap(([n, rows]) => rows.map((r) => [n, r.ten, S(r.so_ad), S(r.ty_le), S(r.tuoi_trung_vi), S(r.ty_le_tren_30_ngay), r.vi_du || ''])))\n    .concat([[''], ['Hook của ad duy trì lâu nhất', 'Loại', 'Angle', 'Định dạng', 'Số ngày', 'Page', 'Link']])\n    .concat(t.creative.hook_chay_lau.map((r) => [r.hook, r.loai_hook, r.angle, r.dinh_dang, S(r.so_ngay), r.page_name, r.link])),\n  '07_gia_uu_dai': toRows(t.gia.theo_sub, [['Subcategory', 'subcategory'], ['Số ad có giá USD', 'so_ad_co_gia'], ['Thấp nhất $', 'gia_thap'],\n    ['Trung vị $', 'gia_trung_vi'], ['Cao nhất $', 'gia_cao'], ['Phân khúc', 'phan_khuc']])\n    .concat([[''], ['Phân khúc (USD)', 'Số ad']]).concat(t.gia.phan_khuc.map((r) => [r.phan_khuc, S(r.so_ad)]))\n    .concat([[''], ['Ưu đãi', 'Số ad', 'Tỷ lệ %', 'Tuổi ad trung vị']]).concat(t.gia.uu_dai.map((r) => [r.uu_dai, S(r.so_ad), S(r.ty_le), S(r.tuoi_trung_vi)]))\n    .concat([[''], ['Ad có giá: ' + t.gia.so_ad_co_gia + '/' + t.gia.so_ad_phan_tich + ' (USD ' + t.gia.so_usd + ', riel ' + t.gia.so_khr + '; riel không quy đổi)']]),\n  '08_key_win': [['Hạng', 'Sản phẩm', 'Subcategory', 'Điểm', 'Winning Product', 'Winning Audience', 'Winning USP', 'Winning Angle', 'Winning Creative', 'Winning Offer', 'Giả thuyết (chưa kiểm chứng)']]\n    .concat(t.key_win.map((w, i) => [S(i + 1), w.ten_san_pham, w.subcategory, S(w.diem), w.cong_thuc.product, w.cong_thuc.audience, w.cong_thuc.usp,\n      w.cong_thuc.angle, w.cong_thuc.creative, w.cong_thuc.offer, w.gia_thuyet]))\n    .concat([[''], ['Cơ hội', 'Category', 'Số ad', 'Thương hiệu / Page bán', 'Tuổi ad trung vị', 'Nhu cầu chính', 'Điểm cơ hội']])\n    .concat(t.co_hoi.map((r) => [r.subcategory, r.category, S(r.so_ad), S(r.nguoi_ban), S(r.tuoi_trung_vi), r.nhu_cau_chinh, S(r.diem_co_hoi)])),\n  tuong_tac: toRows(t.tuong_tac, [['Page', 'page_name'], ['Category', 'category'], ['Subcategory', 'subcategory'], ['Like (bài viết)', 'like'],\n    ['Share (bài viết)', 'share'], ['Thông điệp chính', 'thong_diep'], ['Kiểm ngày', 'kiem_luc'], ['Link bài viết', 'bai_viet'], ['Link ad', 'link']])\n    .concat([[''], ['Lưu ý: số của BÀI VIẾT gốc trên Page (gồm tương tác tự nhiên), không phải riêng ad.']]),\n  ads: toRows(t.ads_giu, [['Ad ID', 'ad_library_id'], ['Page', 'page_name'], ['Ngành', 'nganh'], ['Category', 'category'], ['Subcategory', 'subcategory'],\n    ['Sản phẩm', 'ten_san_pham'], ['Thương hiệu', 'thuong_hieu'], ['Nhu cầu', 'nhu_cau'], ['Đối tượng', 'doi_tuong'], ['Pain point', 'pain_point'],\n    ['USP', 'usp'], ['Loại USP', 'loai_usp'], ['Angle', 'angle'], ['Hook', 'hook'], ['Loại hook', 'loai_hook'], ['Định dạng', 'dinh_dang'],\n    ['Giá', 'gia'], ['Giá gốc', 'gia_goc'], ['Tiền tệ', 'tien_te'], ['Ưu đãi', 'uu_dai'], ['Thông điệp chính', 'thong_diep'],\n    ['Cách triển khai', 'cach_trien_khai'], ['Bắt đầu', 'bat_dau'], ['Số ngày chạy', 'so_ngay_chay'], ['Đang chạy', 'dang_chay'],\n    ['Phát hiện', 'phat_hien'], ['Thấy lần cuối', 'thay_lan_cuoi'], ['Like (bài viết)', 'like'], ['Share (bài viết)', 'share'],\n    ['Tương tác', 'tuong_tac'], ['Link bài viết', 'bai_viet'], ['Caption (gốc)', 'caption'], ['Link', 'link'], ['Nguồn', 'nguon']]),\n};\nconst names = Object.keys(tabs);\nconst co = new Set(((($input.first().json.sheets) || [])).map((s) => s.properties && s.properties.title));\nreturn [{ json: {\n  sheet_id: cfg.google_sheet_id,\n  tab_thieu: names.filter((n) => !co.has(n)).map((n) => ({ addSheet: { properties: { title: n } } })),\n  clear: { ranges: names.map((n) => n + '!A:AZ') },\n  update: { valueInputOption: 'RAW', data: names.map((n) => ({ range: n + '!A1', values: tabs[n] })) },\n} }];\n"
+   },
+   "name": "Dữ liệu Google Sheets",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3780,
+    500
+   ],
+   "id": "n24"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "g2",
+       "leftValue": "={{ $json.tab_thieu.length }}",
+       "operator": {
+        "type": "number",
+        "operation": "gt"
+       },
+       "rightValue": 0
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "name": "Thiếu tab?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    4000,
+    500
+   ],
+   "id": "n25"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Cấu hình').first().json.google_sheet_id }}:batchUpdate",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googleSheetsOAuth2Api",
+    "options": {
+     "timeout": 60000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ requests: $('Dữ liệu Google Sheets').first().json.tab_thieu }) }}"
+   },
+   "name": "Sheets: tạo tab thiếu",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    4220,
+    440
+   ],
+   "id": "n26",
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Cấu hình').first().json.google_sheet_id }}/values:batchClear",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googleSheetsOAuth2Api",
+    "options": {
+     "timeout": 60000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($('Dữ liệu Google Sheets').first().json.clear) }}"
+   },
+   "name": "Sheets: xoá dữ liệu cũ",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    4440,
+    500
+   ],
+   "id": "n27",
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $('Cấu hình').first().json.google_sheet_id }}/values:batchUpdate",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googleSheetsOAuth2Api",
+    "options": {
+     "timeout": 60000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($('Dữ liệu Google Sheets').first().json.update) }}"
+   },
+   "name": "Sheets: ghi dữ liệu",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    4660,
+    500
+   ],
+   "id": "n28",
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000
+  },
+  {
+   "parameters": {
+    "content": "## Nạp dữ liệu POC (18/11) vào kho\nĐọc 692 ad SearchAPI đã lưu → lọc còn 375 ad tiếng Khmer → bỏ ad đã có trong kho → AI phân loại (5 ad/giây) → gộp vào kho, dựng dashboard, cập nhật Google Sheet.\n**Không tốn request SearchAPI, không chạy Puppeteer.** Chạy lại sẽ chỉ xử lý ad chưa có trong kho.",
+    "width": 760,
+    "height": 220,
+    "color": 4
+   },
+   "name": "Ghi chú 29",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -40
+   ],
+   "id": "n29"
+  }
+ ],
+ "connections": {
+  "Chạy tay": {
+   "main": [
+    [
+     {
+      "node": "Cấu hình",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cấu hình": {
+   "main": [
+    [
+     {
+      "node": "Đọc kho ad",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc kho ad": {
+   "main": [
+    [
+     {
+      "node": "Kho hiện tại",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kho hiện tại": {
+   "main": [
+    [
+     {
+      "node": "Đọc CSV POC (18/11)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc CSV POC (18/11)": {
+   "main": [
+    [
+     {
+      "node": "Tách CSV",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tách CSV": {
+   "main": [
+    [
+     {
+      "node": "Chuẩn hoá ad POC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chuẩn hoá ad POC": {
+   "main": [
+    [
+     {
+      "node": "Lọc ad tiếng Khmer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lọc ad tiếng Khmer": {
+   "main": [
+    [
+     {
+      "node": "Bỏ ad đã có trong kho",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Bỏ ad đã có trong kho": {
+   "main": [
+    [
+     {
+      "node": "Giới hạn số ad nạp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tạo prompt AI": {
+   "main": [
+    [
+     {
+      "node": "DeepSeek: phân loại",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DeepSeek: phân loại": {
+   "main": [
+    [
+     {
+      "node": "Đọc kết quả AI",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Giới hạn số ad nạp": {
+   "main": [
+    [
+     {
+      "node": "Tạo prompt AI",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc kết quả AI": {
+   "main": [
+    [
+     {
+      "node": "Gộp vào kho",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gộp vào kho": {
+   "main": [
+    [
+     {
+      "node": "JSON kho",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Tổng hợp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "JSON kho": {
+   "main": [
+    [
+     {
+      "node": "Lưu kho ads_master.json",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tổng hợp": {
+   "main": [
+    [
+     {
+      "node": "Dựng dashboard HTML",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Có Google Sheet?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dựng dashboard HTML": {
+   "main": [
+    [
+     {
+      "node": "File dashboard",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "File dashboard": {
+   "main": [
+    [
+     {
+      "node": "Lưu dashboard_moi_nhat.html",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Lưu dashboard theo ngày",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Có Google Sheet?": {
+   "main": [
+    [
+     {
+      "node": "Sheets: đọc danh sách tab",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Sheets: đọc danh sách tab": {
+   "main": [
+    [
+     {
+      "node": "Dữ liệu Google Sheets",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dữ liệu Google Sheets": {
+   "main": [
+    [
+     {
+      "node": "Thiếu tab?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Thiếu tab?": {
+   "main": [
+    [
+     {
+      "node": "Sheets: tạo tab thiếu",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Sheets: xoá dữ liệu cũ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Sheets: tạo tab thiếu": {
+   "main": [
+    [
+     {
+      "node": "Sheets: xoá dữ liệu cũ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Sheets: xoá dữ liệu cũ": {
+   "main": [
+    [
+     {
+      "node": "Sheets: ghi dữ liệu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true
+ },
+ "active": false,
+ "pinData": {}
+}

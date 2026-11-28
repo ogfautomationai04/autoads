@@ -1,0 +1,131 @@
+{
+ "id": "kiemPhienFb0001",
+ "name": "TEST – Phiên đăng nhập Facebook",
+ "nodes": [
+  {
+   "parameters": {},
+   "name": "Chạy tay",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "id": "k01"
+  },
+  {
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "/home/node/.n8n-files/bi_mat/fb_phien.json",
+    "options": {}
+   },
+   "name": "Đọc phiên đã lưu",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    220,
+    0
+   ],
+   "id": "k02",
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "http://192.168.65.254:9222/json/version",
+    "options": {
+     "timeout": 3000
+    }
+   },
+   "name": "Tìm Edge debug (máy bạn)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    330,
+    200
+   ],
+   "id": "k05",
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "operation": "runCustomScript",
+    "scriptCode": "// Kiem tra phien dang nhap Facebook trong Puppeteer (khong tuong tac, khong doc du lieu ca nhan).\n// Dau vao: file nhi phan tu node \"Đọc phiên đã lưu\" (bi_mat/fb_phien.json). Doc ngay trong node nay de cookie\n// khong di qua node nao khac. Dau ra: CHI trang thai, khong tra cookie.\nconst EDGE = !$browser.process();   // noi vao Edge that tren may -> dung phien san co cua Edge\nlet phien = {};\nif (!EDGE) try {\n  const b = typeof $binary !== 'undefined' && $binary && $binary.data;   // $input bi node Puppeteer ghi de\n  let txt = '';\n  if (b && b.id && helpers && helpers.getBinaryDataBuffer) txt = (await helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n  else if (b && b.data) txt = Buffer.from(b.data, 'base64').toString('utf8');\n  phien = txt ? JSON.parse(txt.replace(/^﻿/, '')) : {};\n} catch (e) {\n  return [{ json: { trang_thai: 'loi_doc_file_phien', ghi_chu: String(e.message).slice(0, 200) } }];\n}\nconst cookies = (phien.cookies || []).map((c) => {\n  const o = { name: c.name, value: c.value, domain: c.domain, path: c.path || '/', httpOnly: !!c.httpOnly, secure: !!c.secure };\n  if (c.expires && c.expires > 0) o.expires = c.expires;\n  if (c.sameSite) o.sameSite = c.sameSite;\n  return o;\n});\nif (!EDGE && !cookies.length) return [{ json: { trang_thai: 'chua_co_phien', ghi_chu: 'Chua co file fb_phien.json: chay dang_nhap/luu_phien_fb.js truoc.' } }];\nif (!EDGE) {\n  if (phien.user_agent) await $page.setUserAgent(phien.user_agent);\n  await $page.setCookie(...cookies);\n}\nawait $page.goto('https://www.facebook.com/', { waitUntil: 'domcontentloaded', timeout: 60000 });\nawait new Promise((r) => setTimeout(r, 4000));\nconst url = $page.url();\nconst coOMatKhau = !!(await $page.$('input[name=\"pass\"]'));\nconst conCookie = (await $page.cookies()).some((c) => c.name === 'c_user');\nlet trang_thai = 'da_dang_nhap';\nif (/checkpoint|two_step_verification|captcha/i.test(url)) trang_thai = 'bi_checkpoint_dung_lai';\nelse if (/\\/login/.test(url) || coOMatKhau || !conCookie) trang_thai = 'phien_het_han';\nreturn [{ json: {\n  trang_thai,\n  trinh_duyet: EDGE ? 'edge_that' : 'chromium_docker',\n  trang_dich: url.replace(/^https?:\\/\\//, '').split(/[?#]/)[0],   // bo query (co the chua ma), sandbox khong co URL()\n  phien_luu_luc: phien.luu_luc || '',\n  kiem_luc: new Date().toISOString(),\n  ghi_chu: trang_thai === 'da_dang_nhap' ? 'Puppeteer dung duoc phien dang nhap.'\n    : trang_thai === 'phien_het_han' ? 'Chay lai dang_nhap/luu_phien_fb.js de lam moi phien.'\n    : 'Facebook yeu cau xac minh: DUNG, dang nhap tay bang Edge (ho so dang_nhap/ho_so_edge) de xu ly roi luu lai phien.',\n} }];\n",
+    "options": {
+     "headless": true,
+     "browserWSEndpoint": "={{ $('Tìm Edge debug (máy bạn)').first().json.webSocketDebuggerUrl || '' }}"
+    }
+   },
+   "name": "Puppeteer: kiểm phiên đăng nhập",
+   "type": "CUSTOM.puppeteer",
+   "typeVersion": 1,
+   "position": [
+    440,
+    0
+   ],
+   "id": "k03",
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## Kiểm phiên đăng nhập Facebook\n1. Cách chính: chạy `n8n\\dang_nhap\\mo_edge_debug.ps1` (Edge thật, hồ sơ tài khoản riêng). Dự phòng: `node luu_phien_fb.js` lưu cookie cho Chromium trong Docker.\n2. Bấm **Execute workflow**. Kết quả chỉ có trạng thái:\n- `da_dang_nhap`: dùng được\n- `phien_het_han`: chạy lại bước 1\n- `bi_checkpoint_dung_lai`: DỪNG, tự xử lý xác minh bằng tay\n\nWorkflow không lưu dữ liệu lượt chạy (cookie không nằm trong tab Executions).",
+    "width": 520,
+    "height": 300,
+    "color": 4
+   },
+   "name": "Ghi chú",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -340
+   ],
+   "id": "k04"
+  }
+ ],
+ "connections": {
+  "Chạy tay": {
+   "main": [
+    [
+     {
+      "node": "Tìm Edge debug (máy bạn)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tìm Edge debug (máy bạn)": {
+   "main": [
+    [
+     {
+      "node": "Đọc phiên đã lưu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc phiên đã lưu": {
+   "main": [
+    [
+     {
+      "node": "Puppeteer: kiểm phiên đăng nhập",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": false,
+  "saveDataSuccessExecution": "none",
+  "saveDataErrorExecution": "none"
+ },
+ "active": false,
+ "pinData": {}
+}

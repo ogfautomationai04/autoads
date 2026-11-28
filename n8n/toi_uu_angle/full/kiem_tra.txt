@@ -1,0 +1,2 @@
+Số lỗi kiểm tự động: 1
+[sonnet 1604769210503563] angle_chinh 'NOINFO' không nằm trong angle_co_mat

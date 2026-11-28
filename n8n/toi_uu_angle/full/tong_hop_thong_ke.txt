@@ -1,0 +1,9 @@
+Creative có đủ 2 model: 228
+Đồng thuận nhãn chính: 80% | kappa: 0.76
+Jaccard tập nhãn trung bình: 0.85
+Creative cần xem lại (lệch nhãn chính, Jaccard<0,5 hoặc NOINFO): 55 (24%)
+
+Phân bố nhãn chính Haiku: {'INGRED': 33, 'PAIN': 33, 'OFFER': 47, 'BENEFIT': 61, 'TRUST': 18, 'SOCIAL': 19, 'RESULT': 9, 'NOINFO': 4, 'EMOTION': 4}
+Phân bố nhãn chính Sonnet: {'INGRED': 31, 'PAIN': 28, 'OFFER': 47, 'BENEFIT': 57, 'TRUST': 22, 'EXPERT': 1, 'RESULT': 12, 'SOCIAL': 19, 'NOINFO': 5, 'EMOTION': 6}
+
+Số lỗi kiểm tự động: 1 (xem kiem_tra.txt)

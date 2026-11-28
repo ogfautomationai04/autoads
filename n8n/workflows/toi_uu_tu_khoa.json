@@ -1,0 +1,315 @@
+{
+ "id": "toiUuTuKhoa0001",
+ "name": "Tối ưu từ khoá (vòng lặp, người chọn)",
+ "nodes": [
+  {
+   "parameters": {},
+   "name": "Chạy tay",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    300
+   ],
+   "id": "n01"
+  },
+  {
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "/home/node/.n8n-files/tu_khoa/keyword_chon.json",
+    "options": {}
+   },
+   "name": "Đọc từ khoá đã chọn",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    220,
+    380
+   ],
+   "id": "n02",
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// CAU HINH LUOT CHAY - sua o day truoc khi demo.\n// Gioi han da duoc phap che duyet (KE_HOACH_XIN_PHE_DUYET.md muc 3): tuan tu, >= 15 giay/request,\n// toi da 100 ID moi lan, dung ngay khi gap captcha / trang dang nhap.\nconst ngay = (d) => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);\n// Tu khoa: uu tien file do vong lap \"Toi uu tu khoa\" ghi (kho/../tu_khoa/keyword_chon.json, doc o node truoc).\n// Khong co file -> danh sach luc build (toi_uu_keyword/keyword_chon.csv).\nconst TU_KHOA_BUILD = [\"អាហារបំប៉ន\", \"probiotic\", \"whitening\", \"ស្បែក\", \"serum\", \"skincare\", \"ខូឡាជែន\", \"អរម៉ូនស្ត្រី\", \"កាល់ស្យូម\", \"ក្រែមសំណើម\"];\nlet tuKhoa = TU_KHOA_BUILD, nguonTuKhoa = 'build';\ntry {\n  const it = $input.first();\n  if (it && it.binary && it.binary.data) {\n    const d = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));\n    const ds = (Array.isArray(d) ? d[0] : d).tu_khoa;\n    if (Array.isArray(ds) && ds.length) { tuKhoa = ds.map(String).filter(Boolean).slice(0, 30); nguonTuKhoa = 'file_chon:' + ((Array.isArray(d) ? d[0] : d).nguon || ''); }\n  }\n} catch (e) { /* giu danh sach build */ }\nreturn [{\n  json: {\n    tu_khoa: tuKhoa,\n    nguon_tu_khoa: nguonTuKhoa,\n    country: 'KH',\n    // Lay AD MOI: sap xep moi nhat truoc + chi lay ad tu ngay nay (SearchAPI: sort_by, start_date).\n    sap_xep: 'most_recent',\n    tu_ngay: ngay(2),              // hom kia -> du phong ad duoc Meta lap chi muc tre\n    so_trang_toi_da: 1,            // trang SearchAPI toi da / tu khoa (~30 ad/trang). Demo 1, chay that 3.\n    so_id_kiem_toi_da: 30,         // so ad dua qua Puppeteer + AI trong luot nay (~3 ad/tu khoa, ~8-10 phut)\n    gioi_han_cung_id: 100,         // tran da duyet, khong vuot du sua so_id_kiem_toi_da\n    // Google Sheet nhan bang tong hop: dan ID (doan giua /d/ va /edit trong link). De trong = bo qua.\n    google_sheet_id: '',\n    delay_giay: 15,                // >= 15 giay giua 2 request (Ad Library, Facebook) - da duyet\n    // Lay tuong tac (workflow hang tuan): ScrapeCreators, 1 credit / trang 3 bai; Page rieng tu khong ton credit.\n    tuong_tac: {\n      tran_credit_moi_luot: 100,     // tran credit cho 1 luot (so Page toi da = tran / so_trang_moi_page)\n      so_trang_moi_page: 4,          // toi da 4 trang = 12 bai gan nhat / Page\n      tuoi_ad_toi_da_ngay: 180,      // ad chay lau hon: bai goc nam qua sau, khong lay\n      margin_ngay: 7,                // tai lui qua ngay bat dau ad 7 ngay thi coi la da du sau\n      min_cov: 0.5,                  // doan trung toi thieu 50% caption\n      // Nguon bai: 'puppeteer' = phien dang nhap tai khoan rieng (phap che duyet 26/11, khong ton credit);\n      //            'scrapecreators' = API tra phi. Phien loi / checkpoint -> tu chuyen sang ScrapeCreators.\n      nguon_bai: 'puppeteer',\n      puppeteer_so_page_toi_da: 10,  // so Page mo bang tai khoan rieng / luot (giu thap de tranh bi khoa)\n      puppeteer_so_lan_cuon_toi_da: 25, // moi lan cuon cach >= 15 giay (~3 bai / lan cuon, ~7 phut / Page)\n      // Edge that tren may (mo bang n8n/dang_nhap/mo_edge_debug.ps1). 192.168.65.254 = may host nhin tu Docker Desktop\n      // (dung IP, Edge tu choi ten mien). De '' = khong dung Edge, chay Chromium trong Docker + file cookie.\n      edge_debug_url: 'http://192.168.65.254:9222',\n      uu_tien_chua_ket_luan: false,  // true = xu ly truoc cac Page co ad \"Chua ket luan\" (don ton dong)\n    },\n    // Phan tich sau (workflow \"Phân tích sâu bằng AI\"): AI doc lai caption ad da co trong kho de lay\n    // subcategory, nhu cau, doi tuong, pain point, USP, angle, hook, gia, uu dai. Chi ad chua co cac truong nay.\n    phan_tich: { so_ad_toi_da: 300, lam_lai_tat_ca: false },\n    // Product Win Score (thang 100) - MO HINH THU NGHIEM, trong so chinh o day. Tieu chi thieu du lieu -> N/A,\n    // trong so chia lai cho tieu chi con lai. San pham = thuong hieu + subcategory (khong co thuong hieu: Page + subcategory).\n    win_score: {\n      trong_so: { nhu_cau: 20, duy_tri: 25, nhan_rong: 20, khac_biet_usp: 15, gia_offer: 10, canh_tranh: 10 },\n      so_ad_toi_thieu: 2,            // san pham it hon so ad nay khong cham diem (qua it du lieu)\n      nguong: { uu_tien: 75, tiem_nang: 60, theo_doi: 45 },\n    },\n    // AI: relay api.vilao.ai (giong lan chay POC 20/11). Doi sang API chinh thuc:\n    //   ai_base_url: 'https://api.deepseek.com', ai_model: 'deepseek-flash', ai_tat_thinking: true\n    ai_base_url: 'https://api.vilao.ai/v1',\n    ai_model: 'deepseek-v4.1-flash',\n    ai_tat_thinking: false,        // relay chua kiem tham so 'thinking' -> khong gui\n\n    // Gia (USD). searchapi.io/pricing (doc 25/11/2026): ban theo GOI thang; don gia $4/1.000 o goi Developer.\n    // AI: gia relay vilao CHUA BIET -> tam tinh theo gia DeepSeek chinh thuc (api-docs.deepseek.com, 25/11/2026, gio cao diem).\n    gia: {\n      searchapi_moi_1000_request: 4,\n      goi_searchapi: [               // [ten, so request/thang, USD/thang]\n        ['Developer', 10000, 40], ['Production', 35000, 100], ['BigData', 100000, 250], ['Scale', 250000, 500],\n      ],\n      deepseek_vao_moi_trieu_token: 0.30,\n      deepseek_ra_moi_trieu_token: 1.20,\n      puppeteer: 0,\n    },\n    // Gia dinh de uoc tinh chi phi thang o quy mo that (sua theo thuc te).\n    quy_mo_that: {\n      so_tu_khoa: tuKhoa.length,\n      trang_moi_tu_khoa_hang_ngay: 3,          // phuong an A: ad moi moi ngay, toi da 3 trang/tu khoa\n      request_quet_day_du_moi_luot: 1190,      // phuong an B/C: quet toan bo (do o POC 18/11)\n      ad_moi_can_ai_moi_ngay: 50,              // gia dinh: so ad tieng Khmer MOI moi ngay\n      // POC 20/11 do duoc 1122 vao / 316 ra. Tu 26/11 prompt hang ngay them truong insight (subcategory, USP, hook, gia...):\n      // UOC TINH ~2800 vao / ~540 ra (prompt bo sung do duoc ~2213 vao / ~225 ra moi ad). Chua do tren prompt hang ngay moi.\n      token_vao_moi_ad_poc: 2800,\n      token_ra_moi_ad_poc: 540,\n    },\n    bat_dau: new Date().toISOString(),\n  },\n}];\n"
+   },
+   "name": "Cấu hình",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    380
+   ],
+   "id": "n03"
+  },
+  {
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "/home/node/.n8n-files/kho/ads_master.json",
+    "options": {}
+   },
+   "name": "Đọc kho ad",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    660,
+    380
+   ],
+   "id": "n04",
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Doc kho ad (n8n/output/kho/ads_master.json). Chua co file -> kho rong.\nlet ads = [];\ntry {\n  const it = $input.first();\n  if (it && it.binary && it.binary.data) {\n    const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\n    const d = JSON.parse(buf.toString('utf8'));\n    const o = Array.isArray(d) && d.length && d[0] && Array.isArray(d[0].ads) ? d[0] : d;\n    ads = Array.isArray(o) ? o : (o.ads || []);\n  }\n} catch (e) { ads = []; }\nreturn [{ json: { ads, so_ad_trong_kho: ads.length } }];\n"
+   },
+   "name": "Kho hiện tại",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    380
+   ],
+   "id": "n05"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Cham diem tu khoa tu kho (cung cong thuc toi_uu_keyword/tinh_diem_keyword.py). Khong goi API.\n// Vao: kho (node Kho hiện tại, thay luc build); $('Cấu hình').tu_khoa = danh sach dang dung.\n// Ra: de_xuat (toi da 30), mac_dinh (top 20 may chon), san_pham (ung vien chua thu tren Meta), html cho form.\nconst C = { W_TY_LE: 0.5, W_SO: 0.3, W_GAN: 0.2, CAP_SO: 30, CAP_GAN: 10, NGAY_GAN: 60,\n  TOP: 30, CHON: 20, MIN_PHU_HOP: 2, MIN_AD_DANH_GIA: 5, SP_MIN: 3, SP_TOP: 10 };\nconst ads = $('Kho hiện tại').first().json.ads || [];   // kho sau khi gop (luot quet) hoac kho doc tu file (chay tay)\nconst dangDung = ($('Cấu hình').first().json.tu_khoa || []).map(String);   // Cau hinh da doc keyword_chon.json\n\nconst now = Date.now();\nconst tachTu = (a) => String(a.tu_khoa || '').split('|').map((s) => s.trim()).filter(Boolean);\nconst ganDay = (a) => { const t = Date.parse(a.start_date); return !isNaN(t) && (now - t) / 86400000 <= C.NGAY_GAN; };\nfunction diem(L) {\n  const rel = L.filter((a) => a.ai_relevance === 'relevant');\n  const ty = L.length ? rel.length / L.length : 0;\n  const gan = rel.filter(ganDay).length;\n  const d = 100 * (C.W_TY_LE * ty + C.W_SO * Math.min(rel.length / C.CAP_SO, 1) + C.W_GAN * Math.min(gan / C.CAP_GAN, 1));\n  return { so_ad: L.length, so_phu_hop: rel.length, ty_le_phu_hop: Math.round(ty * 100) / 100, ad_gan_day: gan,\n    so_trang: new Set(L.map((a) => a.page_name).filter(Boolean)).size, diem: Math.round(d * 10) / 10 };\n}\n\nconst theoTu = new Map();\nfor (const a of ads) for (const k of tachTu(a)) { if (!theoTu.has(k)) theoTu.set(k, []); theoTu.get(k).push(a); }\nfor (const k of dangDung) if (!theoTu.has(k)) theoTu.set(k, []);\n\nconst rows = [];\nfor (const [k, L] of theoTu) {\n  const s = diem(L);\n  const dung = dangDung.includes(k);\n  const chuaDu = dung && s.so_ad < C.MIN_AD_DANH_GIA;   // tu dang dung nhung kho chua du ad de danh gia -> giu lai\n  if (!dung && s.so_phu_hop < C.MIN_PHU_HOP) continue;\n  rows.push({ keyword: k, ...s, dang_dung: dung, chua_du_du_lieu: chuaDu });\n}\nrows.sort((a, b) => b.diem - a.diem || b.so_phu_hop - a.so_phu_hop);\nconst de_xuat = rows.slice(0, C.TOP);\nfor (const r of rows.slice(C.TOP)) if (r.chua_du_du_lieu) de_xuat.push(r);   // khong de mat tu chua du du lieu\nconst mac_dinh = [...de_xuat.filter((r) => r.chua_du_du_lieu), ...de_xuat.filter((r) => !r.chua_du_du_lieu)]\n  .slice(0, C.CHON).map((r) => r.keyword);\nde_xuat.forEach((r, i) => { r.hang = i + 1; r.chon_mac_dinh = mac_dinh.includes(r.keyword); });\n\n// Ung vien ten san pham / thuong hieu: CHI GOI Y, khong tu dua vao luot chay (moi lan tim ton phi SearchAPI)\nconst daCo = new Set([...theoTu.keys()].map((k) => k.toLowerCase()));\nconst sp = new Map(), tenGoc = new Map();\nfor (const a of ads) for (const f of ['thuong_hieu', 'ten_san_pham']) {\n  const v = String(a[f] || '').trim(); if (v.length < 3) continue;\n  const key = v.toLowerCase(); if (daCo.has(key)) continue;\n  if (!tenGoc.has(key)) tenGoc.set(key, v);\n  if (!sp.has(key)) sp.set(key, []); sp.get(key).push(a);\n}\nconst san_pham = [...sp].map(([key, L]) => ({ keyword: tenGoc.get(key), ...diem(L) }))\n  .filter((r) => r.so_phu_hop >= C.SP_MIN).sort((a, b) => b.diem - a.diem).slice(0, C.SP_TOP);\n\nconst esc = (s) => String(s).replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' })[c]);\nconst td = 'style=\"padding:4px 8px;border-bottom:1px solid #ddd;text-align:left\"';\nconst bang = (L, cot) => '<table style=\"border-collapse:collapse;font-size:13px;width:100%\"><tr>' +\n  cot.map((c) => `<th ${td}>${c[0]}</th>`).join('') + '</tr>' +\n  L.map((r) => '<tr>' + cot.map((c) => `<td ${td}>${esc(c[1](r))}</td>`).join('') + '</tr>').join('') + '</table>';\nconst html = '<p><b>Đề xuất từ khoá</b> (điểm = 50% tỷ lệ ad phù hợp + 30% số ad phù hợp + 20% ad mới 60 ngày). ' +\n  '\"Chưa đủ dữ liệu\" = từ đang dùng nhưng kho còn dưới ' + C.MIN_AD_DANH_GIA + ' ad, máy giữ lại để đo tiếp.</p>' +\n  bang(de_xuat, [['#', (r) => r.hang], ['Từ khoá', (r) => r.keyword], ['Điểm', (r) => r.diem], ['Ad phù hợp', (r) => r.so_phu_hop + '/' + r.so_ad],\n    ['Mới 60 ngày', (r) => r.ad_gan_day], ['Máy chọn', (r) => (r.chon_mac_dinh ? '✓' : '')],\n    ['Ghi chú', (r) => (r.chua_du_du_lieu ? 'chưa đủ dữ liệu' : r.dang_dung ? 'đang dùng' : '')]]) +\n  (san_pham.length ? '<p style=\"margin-top:14px\"><b>Gợi ý tên sản phẩm / thương hiệu</b> (chưa thử trên Meta, máy không tự chọn; ' +\n    'muốn dùng thì gõ thêm vào ô bên dưới — mỗi từ tốn phí SearchAPI):</p>' +\n    bang(san_pham, [['Tên', (r) => r.keyword], ['Ad phù hợp', (r) => r.so_phu_hop + '/' + r.so_ad], ['Điểm', (r) => r.diem]]) : '');\n\nreturn [{ json: { luc: new Date().toISOString(), so_ad_kho: ads.length, dang_dung: dangDung,\n  de_xuat, mac_dinh, mac_dinh_text: mac_dinh.join('\\n'), san_pham, html } }];\n"
+   },
+   "name": "Chấm điểm từ khoá",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    380
+   ],
+   "id": "n06"
+  },
+  {
+   "parameters": {
+    "jsCode": "const d = $input.first().json;\nreturn [{ json: { tu_khoa: d.mac_dinh, nguon: 'may_top20', luc: d.luc,\n  link_form: 'http://localhost:5678/form/chon-tu-khoa' } }];"
+   },
+   "name": "Máy chọn sẵn top 20",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    220
+   ],
+   "id": "n07"
+  },
+  {
+   "parameters": {
+    "operation": "toJson",
+    "mode": "once",
+    "options": {
+     "format": true
+    }
+   },
+   "name": "JSON top 20",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    1540,
+    220
+   ],
+   "id": "n08"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "/home/node/.n8n-files/tu_khoa/keyword_chon.json",
+    "options": {}
+   },
+   "name": "Ghi keyword_chon.json (máy)",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    1760,
+    220
+   ],
+   "id": "n09"
+  },
+  {
+   "parameters": {
+    "operation": "toJson",
+    "mode": "once",
+    "options": {
+     "format": true
+    }
+   },
+   "name": "JSON đề xuất",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    1320,
+    420
+   ],
+   "id": "n10"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "/home/node/.n8n-files/tu_khoa/de_xuat_moi_nhat.json",
+    "options": {}
+   },
+   "name": "Ghi de_xuat_moi_nhat.json",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    1540,
+    360
+   ],
+   "id": "n11"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "=/home/node/.n8n-files/tu_khoa/de_xuat_{{ $('Cấu hình').first().json.bat_dau.replace(/[-:]/g, '').slice(0, 15) }}.json",
+    "options": {}
+   },
+   "name": "Lưu đề xuất theo lượt",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    1540,
+    500
+   ],
+   "id": "n12"
+  },
+  {
+   "parameters": {
+    "content": "## Vòng lặp từ khoá (người chọn)\nWorkflow quét ad đã có sẵn bước này ở cuối; workflow này để chạy tay (ví dụ sau khi sửa kho).\n1. Chấm điểm từ khoá từ kho (50% tỷ lệ ad phù hợp, 30% số ad phù hợp, 20% ad mới 60 ngày) → đề xuất tối đa 30 từ\n2. **Máy ghi sẵn top 20** vào `tu_khoa/keyword_chon.json` → lượt quét sau đọc file này\n3. Người chọn ở form tick: http://localhost:5678/form/chon-tu-khoa\nTừ đang dùng mà kho còn < 5 ad được giữ lại để đo tiếp. Tên sản phẩm chỉ gợi ý, không tự chọn (tốn SearchAPI).",
+    "width": 980,
+    "height": 260,
+    "color": 4
+   },
+   "name": "Ghi chú 13",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -40
+   ],
+   "id": "n13"
+  }
+ ],
+ "connections": {
+  "Chạy tay": {
+   "main": [
+    [
+     {
+      "node": "Đọc từ khoá đã chọn",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc từ khoá đã chọn": {
+   "main": [
+    [
+     {
+      "node": "Cấu hình",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cấu hình": {
+   "main": [
+    [
+     {
+      "node": "Đọc kho ad",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc kho ad": {
+   "main": [
+    [
+     {
+      "node": "Kho hiện tại",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kho hiện tại": {
+   "main": [
+    [
+     {
+      "node": "Chấm điểm từ khoá",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chấm điểm từ khoá": {
+   "main": [
+    [
+     {
+      "node": "Máy chọn sẵn top 20",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "JSON đề xuất",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Máy chọn sẵn top 20": {
+   "main": [
+    [
+     {
+      "node": "JSON top 20",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "JSON top 20": {
+   "main": [
+    [
+     {
+      "node": "Ghi keyword_chon.json (máy)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "JSON đề xuất": {
+   "main": [
+    [
+     {
+      "node": "Ghi de_xuat_moi_nhat.json",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Lưu đề xuất theo lượt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true
+ },
+ "active": false,
+ "pinData": {}
+}

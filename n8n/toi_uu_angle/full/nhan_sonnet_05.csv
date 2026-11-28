@@ -1,0 +1,39 @@
+﻿ad_id,angle_chinh,angle_co_mat,bang_chung,hook,dinh_dang,dip,ghi_chu
+1940089740260173,EMOTION,EMOTION;TRUST;EXPERT;OFFER,EMOTION: ចង់បានស្បែកដូចកូរ៉េ ស្អាតដោយភាពជឿជាក់ | TRUST: មានសុវត្ថិភាព | EXPERT: ពិភាក្សាជាមួយអ្នកជំនាញស្បែកតាមរយះប្រអប់សារ | OFFER: ពិភាក្សាស្បែកមុខដោយឥតគិតថ្លៃ,,,,khong chac angle chinh (EMOTION vs OFFER tu van mien phi); other_note: tu_van
+1804644217525622,INGRED,PAIN;INGRED;TRUST,PAIN: បើបងមានអាការៈរមាស់ ក្រហាយ ឬធ្លាក់សខុសធម្មតា | INGRED: ប្រូបាយអូទិកផ្តល់បាក់តេរីល្អ ដូចជា Lactobacillus rhamnosus និង Lactobacillus reuteri | TRUST: VELOURA សន្យាសងប្រាក់វិញ ១០០%,,,,cam ket hoan tien xep TRUST (khong ro OFFER hay TRUST); y_te nhe
+1840994417326820,EMOTION,BENEFIT;EMOTION;TRUST,BENEFIT: ក្លៀកសស្អាត | EMOTION: បង្កើនភាពជឿជាក់គ្រប់វិនាទី | TRUST: ផលិតផលនាំចូលពីប្រទេសឥណ្ឌូនេស៊ី,,,,"EMOTION vs BENEFIT hoa cung cau dau, chon EMOTION theo buoc 3"
+2334984257259642,BENEFIT,BENEFIT,BENEFIT: ជួយបំពេញបន្ថែមវីតាមីន E សម្រាប់ការថែទាំសុខភាព និងសម្រស់របស់អ្នកជារៀងរាល់ថ្ងៃ,,,,"400 IU chi la ten/ham luong, khong giai thich nhu ly do nen khong tinh INGRED"
+1776999426896195,OFFER,OFFER,OFFER: តើនរណានឹងក្លាយជាម្ចាស់រង្វាន់ជាបន្តរបន្ទាប់,,,,other_note: boc tham trung thuong/giveaway cho dai ly; khong co thong tin san pham
+1017256180479160,OFFER,OFFER,OFFER: បញ្ចុះតម្លៃ6$ ហ្វ្រីសេវាដឹក!,,,,
+1440938611230708,BENEFIT,BENEFIT;TRUST;PAIN,BENEFIT: ពូកែឱ្យស្បែកស | TRUST: មិនប្រម៉ូតលេីសគុណភាព | PAIN: ស្បែកស្ងួត,,,,"other_note: tu_van (so sanh san pham con 2 va con 3 de chon); PAIN chi la cau hoi khach, yeu"
+1650709509778159,OFFER,OFFER,OFFER: លឿនៗប្រម៉ូសិនជិតអស់ស្តុកហើយ,,,,
+27391774423851599,BENEFIT,BENEFIT;SOCIAL,BENEFIT: បណ្ដេញជាតិពុល សម្រួលការគេង | SOCIAL: តែរូបមន្តសាច់ស្អាតល្បីនៅចិន,,,,SOCIAL yeu (noi tieng o Trung Quoc)
+4211400852454549,SOCIAL,BENEFIT;PAIN;INGRED;SOCIAL;RESULT;OFFER,BENEFIT: ស្តារស្លាកស្នាមខ្មូតបានលឿនជាងមុន | PAIN: ប្រសិនបើទុកចោលយូរ ជាលិកាស្លាកស្នាមនឹងរឹង | INGRED: ប្រភេទសេរ៉ូមស្តារឡើងវិញដែលពឹងផ្អែកខ្លាំងជាមួយនឹង Peptide Complex 3% | SOCIAL: ខ្ញុំបានសម្រេចចិត្តបន្តប្រើសេរ៉ូមនេះក្នុងរយៈពេលយូរ | RESULT: បន្ទាប់ពីប្រហែល 4-5 សប្តាហ៍ប៉ុណ្ណោះ ខ្ញុំបានឃើញស្បែករលោងជាងមុន | OFFER: កំពុងមានកម្មវិធីបញ្ចុះតម្លៃដើម្បីថ្លែងអំណរគុណដល់អតិថិជនចាស់ៗ,,,,"KHO: chinh SOCIAL (loi ke ca nhan, an le 6.3/6.6) nhung INGRED chiem nhieu chu khong kem; co the INGRED"
+850017527999130,RESULT,RESULT;INGRED;OFFER;TRUST;SOCIAL,RESULT: 30 ថ្ងៃ: Creatinine មានស្ថេរភាព | INGRED: ផ្សំពី Cordyceps និង យិនស៊ិនកូរ៉េ | OFFER: បញ្ចុះតម្លៃ 45% សម្រាប់អតិថិជន 99 នាក់ដំបូង | TRUST: មានសុវត្ថិភាពសម្រាប់អ្នកតម្រងនោមខ្សោយ | SOCIAL: ដែលលក់ដាច់បំផុតនៅសហរដ្ឋអាមេរិក,,,,"y_te (thanh, soi than); an le 6.8"
+924645287121365,RESULT,RESULT;BENEFIT,RESULT: 3ថ្ងៃរាមាស់ 7ថ្ងៃដុះគល់ខ្មៅ | BENEFIT: បន្ដុះរោមចញ្ចើម រោមភ្នែក ជើងសក់ ដុះទាំងអស់,,,,
+1565749901471428,SOCIAL,SOCIAL,SOCIAL: Feedback from beloved customer,,,,chi co dong feedback khach hang; hashtag khong tinh; noi dung chinh co the nam trong video
+1565549801833846,INGRED,PAIN;BENEFIT;INGRED;EXPERT;TRUST;OFFER,"PAIN: ពេលដាក់ខ្លួនគេងភ្លាម គឺពិបាកគេង គេងមិនលក់ | BENEFIT: ស្តារមុខងារសរសៃប្រសាទឡើងវិញ | INGRED: Valerian, L-Theanine & វីតាមីន B6 | EXPERT: ដោយសាស្ត្រាចារ្យ Masashi Yanagisawa នៅប្រទេសជប៉ុន | TRUST: ផលិតផលជំនួយការគេងលេខ 1 មកពីប្រទេសជប៉ុន | OFFER: បញ្ចុះតម្លៃដល់ 35% សម្រាប់ ៩៩ នាក់ ដែលចុចមុនគេ",,,,an le 6.4; y_te (dut mach mau nao)
+1604574421126023,BENEFIT,BENEFIT,BENEFIT: ជួយបង្កេីនបាក់តេរីល្អៗក្នុងពោះវៀន,,,,
+1121265390640048,PAIN,PAIN;BENEFIT,PAIN: កត្តាមួយចំនួនដែលធ្វើឲ្យកុមារពិបាកបន្ទោបង់ | BENEFIT: Probiotic Gummies EZ Poop អាចជួយដោះស្រាយបញ្ហាទាំងនេះ,,,,PAIN thang BENEFIT o buoc 3; caption rat ngan
+986897397452508,PAIN,PAIN;BENEFIT,PAIN: មុខស្អាតហើយ តែក និងទ្រូងខ្មៅជាងមុខ? | BENEFIT: ជួយកាត់បន្ថយស្នាមជ្រីវជ្រួញ,,,,cau dau la van de (an le Bianca 6.2) nen chinh PAIN; danh sach loi ich dai hon nen co the BENEFIT
+1294031202588494,OFFER,OFFER;BENEFIT,OFFER: ទិញ ១ ថែម ១ | BENEFIT: ទទួលបានស្បែកមុខស្អាតបែបធម្មជាតិ,,,,
+1058349839874395,NOINFO,NOINFO,,,,,"chi co cau hoi chung, khong ly le; other_note: tu_van (chon da)"
+1357576909359244,BENEFIT,BENEFIT,BENEFIT: ជួយសម្រួលការរំលាយអាហារ,,,,
+957051912904850,BENEFIT,BENEFIT,BENEFIT: ជួយរាល់បញ្ហាធ្លាក់ស រមាស់ មានក្លិន,,,,y_te (benh phu khoa); collagen chi nhac thoang nen khong tinh INGRED
+1719104339231873,TRUST,TRUST,TRUST: ដោយយកចិត្តទុកដាក់លើគុណភាព ស្តង់ដារ និងសុវត្ថិភាពជាចម្បង,,,ky niem 9 nam cong ty,"ky niem 9 nam cong ty, khong ban san pham cu the; cam on khach khong tinh SOCIAL"
+1021223014308431,TRUST,PAIN;INGRED;BENEFIT;TRUST,PAIN: ញាំំអាហារច្រើនច្អល់ពោះច្រើនមែនអត់? | INGRED: ផ្សំពីទឹកខ្មេះប៉ោមសុទ្ធ | BENEFIT: ជួយរំលាយអាហារ និងសុខភាពពោះវៀន | TRUST: មានលក់តាមហាងដៃគូនៅភ្នំពេញ,,,,KHO: danh sach diem ban/nha thuoc doi tac chiem nhieu chu nhat nen chinh TRUST; co the BENEFIT
+4477547909240860,OFFER,OFFER,OFFER: បងៗកាត់ស្តុកភ្លាមៗជិតអស់ទៀតហើយ,,,,khan hiem hang ton
+1515027053574406,OFFER,OFFER;PAIN;INGRED;BENEFIT,OFFER: ប្រូម៉ូសិនធំ ទិញកាន់តែច្រើន ថែមកាន់តែច្រើន! | PAIN: ពុកឆ្អឹង ហានិភ័យខ្ពស់នៃការបាក់ឆ្អឹង? | INGRED: បច្ចេកវិទ្យា NANO Calcium ស្រូបយកបាន 200 ដងទៀត! | BENEFIT: ពង្រឹងជាមួយ D3 & MK7 ដើម្បីអោយឆ្អឹងរឹងមាំ បត់បែនបាន!,,,,"y_te (dau khop, xuong)"
+2122644352471308,BENEFIT,BENEFIT,BENEFIT: ធ្វើឲស្បែកភ្លឺថ្លា កាត់បន្ថយបញ្ហាជាំបងប្អូន និងបំបាត់ស្នាមអុចខ្មៅ,,,,y_te nhe (tu nhan tri lieu nam/tan nhang)
+2111429572891217,SOCIAL,SOCIAL;PAIN;INGRED;BENEFIT,"SOCIAL: 90% នៃស្ត្រីបានជ្រើសរើស VELOURA | PAIN: ទឹករំអិលច្រើន ឬប្រែពណ៌ | INGRED: Probiotic, Prebiotic និង Cranberry | BENEFIT: ជួយគាំទ្រសុខភាពផ្លូវទឹកនោម",,,,an le 6.1; INGRED yeu (chi nhac cong thuc)
+1108666318469394,OFFER,OFFER,OFFER: ប្រូម៉ូសិនបុណ្យអុំទូក បានមកដល់ហើយ,,,le hoi dua thuyen (Water Festival),
+1418961386661030,BENEFIT,BENEFIT,BENEFIT: បំបាត់ជាំ អាច់រុយ កាត់បន្ថយ មុន ស្នាម + ផ្តល់សំណេីម,,,,
+2372810506878980,RESULT,RESULT;INGRED;BENEFIT,RESULT: កាត់បន្ថោយសក់ជ្រុះបាន 90% | INGRED: ពីរូបមន្ត មេ Collagen Biotin | BENEFIT: ជួយប៉ូវសក់អោយមានសំណើមទន់ ចែងចាំងរស់ រឹងមាំ មានសុខភាពល្អ,,,,"90% la so tu quang cao, khong phai loi khach; co the BENEFIT"
+1874681889773415,BENEFIT,BENEFIT;TRUST,BENEFIT: ជួយកាត់បន្ថយសក់ជ្រុះ | TRUST: ផលិតនៅអាមេរិកផ្ទាល់,,,,"xuat xu My o cau dau va cuoi, co the chinh TRUST"
+4383275271934026,INGRED,SOCIAL;INGRED;BENEFIT;TRUST,SOCIAL: ប្រើ​ហើយ​ធ្មេញ​ស​ពិត​ៗ​ ម៉ង!! | INGRED: ជាមួយនឹងវីតាមីន Sodium Polyphosphate | BENEFIT: កាត់បន្ថយស្នាមប្រឡាក់ពណ៌លឿង និងធ្វើឱ្យធ្មេញសស្អាតឡើងវិញ | TRUST: ផលិតផលប្រទេសជប៉ុន,,,,SOCIAL la loi khen kieu khach (yeu); chinh INGRED theo so chu
+3077501442594544,OFFER,OFFER;SOCIAL,OFFER: ប្រូម៉ូសិនបញ្ចុះ 10% ទៅលើអាហារបំប៉ន | SOCIAL: ដែរជា best seller,,,khuyen mai 28/10 den 1/11,
+1584383353306424,BENEFIT,BENEFIT,BENEFIT: ធ្វើឪ្យស្បែកមុខស្អាតម៉ត់រលោង,,,,"SPF 50 chi la dac tinh, khong tinh INGRED; ban si khong phai nhan"
+1051082251258089,TRUST,TRUST;SOCIAL,TRUST: ទទួលស្គាល់ពីក្រសួងសុខាភិបាល | SOCIAL: អតិថិជនដែលប្រើប្រាស់ ប្រេន MAI MAROSE ប្រេីដោយទំនុកចិត្ត,,,,
+1117613667697105,TRUST,BENEFIT;PAIN;INGRED;TRUST,BENEFIT: ថែទាំស្បូនឱ្យមានសុខភាពល្អ តាមបែបធម្មជាតិ | PAIN: ដុំគីស រដូវមិនទៀង អាការៈក្ដៅក្រហាយ និងស្ងួតតំបន់សម្ងាត់ តែងតែបង្កក្ដីបារម្ភ | INGRED: ការផលិតត្រូវបានរើសដោយដៃម្ដងមួយសន្លឹក | TRUST: មានអាជ្ញាប័ណ្ណផលិតផល ច.ប.ផ ត្រឹមត្រូវ,,,,"y_te (khoi u, tu cung); INGRED yeu (nguyen lieu hai tay)"
+1515005240661576,BENEFIT,BENEFIT;OFFER,BENEFIT: ធ្វើអោយស្បែកទន់ សរម៉ត់រលោង | OFFER: ប្រម៉ូសិនបញ្ចុះតំលៃពិសេស,,,,OFFER chi la loi keu goi cuoi bai
+1544210357736990,INGRED,INGRED;TRUST,INGRED: មានសារធាតុ Centella Asiatica 10% ជួយបន្ធូរស្បែក | TRUST: ទទួលបានស្បែកភ្លឺថ្លាយ៉ាងមានសុវត្ថិភាព,,,,

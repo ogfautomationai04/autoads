@@ -1,0 +1,29 @@
+# n8n + n8n-nodes-puppeteer (Chromium nằm trong image).
+# Trước khi chạy: build image bằng docker/build_image.ps1, tạo n8n/.env từ .env.example (xem README.md).
+services:
+  n8n:
+    image: n8n-nodes-puppeteer        # image tự build ở bước 2
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"         # chỉ mở trên máy bạn, KHÔNG public ra mạng
+    environment:
+      - GENERIC_TIMEZONE=Asia/Phnom_Penh
+      - TZ=Asia/Phnom_Penh
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}   # bắt buộc, giữ cố định; mất key = mất credential
+      - N8N_SECURE_COOKIE=false                    # chỉ vì chạy http://localhost
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_DIAGNOSTICS_ENABLED=false               # không gửi telemetry ra ngoài
+      - N8N_PERSONALIZATION_ENABLED=false
+      - PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+      - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./output:/home/node/.n8n-files            # thư mục n8n được phép ghi (ảnh chụp, CSV)
+      - ../evidence:/home/node/.n8n-files/evidence:ro   # đọc dữ liệu POC (chỉ đọc)
+      - ./workflows:/home/node/.n8n-files/workflows:ro  # workflow demo để import
+      - ./bi_mat:/home/node/.n8n-files/bi_mat:ro        # phiên đăng nhập FB (tài khoản riêng, pháp chế đã duyệt). KHÔNG chia sẻ thư mục này
+    shm_size: "1gb"                   # Chromium cần /dev/shm đủ lớn, thiếu sẽ crash khi chụp
+
+volumes:
+  n8n_data:

@@ -1,0 +1,31 @@
+﻿ad_id,angle_chinh,angle_co_mat,bang_chung,hook,dinh_dang,dip,ghi_chu
+4492180341067861,OFFER,OFFER,ប្រម៉ូសិនចូលឆ្នាំចិន,OFFER,unknown,Tết (Chinese New Year),Caption rất ngắn; chỉ có khuyến mãi và giao hàng.
+1905982613703958,INGRED,INGRED;PAIN;BENEFIT,រូបមន្ត Gluta ពិសេសពី JELY,PAIN,unknown,,"Tiêu đề nêu vấn đề (mụn, thâm, xỉn) nhưng thân bài ít triển khai vấn đề; lý do chính là công thức Gluta."
+888015414028889,BENEFIT,BENEFIT;SOCIAL,គុណភាព តម្លៃម៉ូយដុំ ម៉ូយរាយ ពេញចិត្ត,DIRECT_INTRO,unknown,,"Chỉ có 'chất lượng', 'giá sỉ/lẻ', 'hài lòng' — lý lẽ mỏng, chưa chắc."
+2101747654053060,TRUST,TRUST;BENEFIT;OFFER,នាំចូលពី សហរដ្ឋអាមេរិច,DIRECT_INTRO,unknown,,"Tiêu đề là 'hàng mới, giá đặc biệt' (OFFER yếu); nguồn gốc Mỹ/Úc là lý lẽ được triển khai nhất."
+1294031202588494,OFFER,OFFER;BENEFIT,ទិញ ១ ថែម ១,OFFER,unknown,,Mua 1 tặng 1 là lý do chính.
+2111429572891217,PAIN,PAIN;SOCIAL;INGRED,កុំស្ងៀមស្ងាត់ទ្រាំតែម្នាក់ឯង,RESULT_CLAIM,unknown,,Tiêu đề là số liệu 90% (SOCIAL) nhưng phần lớn nội dung là danh sách triệu chứng (PAIN). Ranh giới PAIN/SOCIAL chưa rõ — cần người gán xem lại.
+4613076875646119,TRUST,TRUST;BENEFIT,ជ្រើសរើសយកផលិតផល ដែលមានការសិក្សា និងស្តង់ដាច្បាស់លាស់,DIRECT_INTRO,unknown,,"Uy tín 150 năm, tiêu chuẩn quốc tế, nghiên cứu khoa học."
+1092048193657496,INGRED,INGRED;BENEFIT,LADIA ជាមួយ Pomegranate Extract,DIRECT_INTRO,unknown,,Hoạt chất Pomegranate/chất chống oxy hoá là lý do chính.
+790648933385215,PAIN,PAIN;TRUST;EXPERT,មុនជាបញ្ហាចម្បងដែលធ្វេីឱ្យមនុស្សគ្រប់រូបបាត់បង់សម្រស់,PAIN,unknown,,Nửa đầu nói về mụn; nửa sau là uy tín clinic Hàn Quốc 10 năm (TRUST). Phụ thuộc cách hiểu 'clinic' có phải EXPERT không.
+1050662767478931,BENEFIT,BENEFIT;PAIN,ញុំាទៅឃើញផលលឿនស្អាតតែម្ដង,PAIN,unknown,,Hook nêu nhóm có vấn đề phụ khoa; lý lẽ chính chỉ là 'thấy kết quả nhanh' không có số đo.
+2474357432975930,PAIN,PAIN;DIRECT_INTRO,ធ្វើឱ្យស្បែកកាន់តែមានបញ្ហា,DIRECT_INTRO,unknown,,Codebook v3 chưa có nhãn 'tư vấn/kiến thức'. Ad này thuộc loại đó; gán PAIN là gượng ép. Đề xuất thêm nhãn.
+1384807072766337,TRUST,TRUST;BENEFIT;OFFER,គ្មានជាតិកាត់ ជាតិបក ប្រើដោយសុវត្ថិភាព,DIRECT_INTRO,unknown,,"Nhấn an toàn (không hoá chất, dùng được cho bà bầu); giá 12$ freeship ở cuối."
+839439675848280,OFFER,OFFER;TRUST,ប្រូម៉ូសិនពិសេស សារ៉ាយសមុទ្រសុីប៊ែលប៉ារីស,OFFER,unknown,,Khuyến mãi ở tiêu đề; 'sản phẩm Pháp' là phụ.
+29702527329350563,OFFER,OFFER;SOCIAL,បាន200$រហូតដល់1000$ចាយលេង,STORY,unknown,,"Quảng cáo tuyển/khen thưởng đại lý, không phải quảng cáo sản phẩm. Codebook không có nhãn 'cơ hội kinh doanh'. Đề xuất thêm."
+2595734244187862,SOCIAL,SOCIAL;INGRED;TRUST,ទំនុកចិត្តពី កំពូលតារាចម្រៀងលំដាប់ប្រទេសបង Pich Solikah,DIRECT_INTRO,unknown,,Ca sĩ không có chuyên môn da liễu → SOCIAL theo quy tắc. Thêm 'không chất phụ gia' (INGRED/TRUST).
+1101723165571447,EMOTION,EMOTION;SOCIAL,រាជនីមិនចេះចាស់,DIRECT_INTRO,unknown,,Caption rất ngắn (54 ký tự). Đại sứ thương hiệu không chuyên môn → SOCIAL.
+2089234968379536,PAIN,PAIN;SOCIAL;RESULT,ខ្ញុំបានរស់នៅជាមួយការឈឺចាប់ជង្គង់ និងខ្នងអស់រយៈពេល 10 ឆ្នាំមកហើយ,STORY,UGC_REVIEW,,Lời chứng dài; nửa đầu là nỗi đau khuếch đại; sau đó kết quả sau 1 tháng (không có số đo cụ thể).
+1440440821344454,PAIN,PAIN;BENEFIT;OFFER,ខ្វះនូវសារធាតុចិញ្ចឹម,PAIN,unknown,,Ranh giới PAIN/BENEFIT: danh sách triệu chứng đứng trước danh sách công dụng. Có khuyến mãi cuối năm.
+1755349222103512,PAIN,PAIN;OFFER,កុំទុកមុខអោយមានស្នាម,PAIN,unknown,,Mở đầu toàn bằng nỗi lo về vết thâm/mụn; cuối là giá 19$ mua 1 tặng 1.
+850017527999130,RESULT,RESULT;INGRED;OFFER;SOCIAL,7 ថ្ងៃ: កាត់បន្ថយ នោមយប់,CURIOSITY,unknown,,Có mốc 7/14/30 ngày (RESULT). Đây là quảng cáo sức khoẻ thận có nguy cơ vi phạm quy định cho phép công bố công dụng chữa bệnh — nên báo cho người duyệt.
+1755049722275078,BENEFIT,BENEFIT,ប្រើហើយសក់ស្អាតម្លេះ,STORY,unknown,,"Lời kể 'dùng xong tóc đẹp' không có số đo → BENEFIT, không phải RESULT. Caption ngắn."
+1565549801833846,PAIN,PAIN;INGRED;TRUST,ការពិតគឺថា៖ ខួរក្បាលរបស់អ្នកកំពុងតែអស់កម្លាំងខ្លាំង,PAIN,unknown,,"Đọc khoảng 2.000 ký tự đầu; nửa đầu là triệu chứng, sau là thành phần. Ad dài, cần người gán đọc hết."
+1719104339231873,TRUST,TRUST,ផលិតផលដែលមានគុណភាព និងសុវត្ថិភាព,DIRECT_INTRO,unknown,,"Ad kỷ niệm thương hiệu, không nêu sản phẩm cụ thể → TRUST theo uy tín thương hiệu."
+1400475218513172,PAIN,PAIN;TRUST;SOCIAL,បើទុកយូរមិនល្អទេ អាចឈានដល់ខូចមុខងារតម្រងនោមទាំងស្រុង,PAIN,unknown,,"Nỗi sợ về bệnh thận chiếm phần lớn; có 'nhập từ Mỹ' và 'nhiều người đã dùng'. Quảng cáo y tế, cần lưu ý."
+1584383353306424,BENEFIT,BENEFIT;TRUST,BB Cream VIP អាចប្រើជំនួសម្សៅផាត់,DIRECT_INTRO,unknown,,"Liệt kê tính năng (không trôi, SPF50, chống nắng) — BENEFIT."
+2183515862581415,INGRED,INGRED;BENEFIT;EMOTION,មាន DHA គ្រប់គ្រាន់ជំនួយដល់ការលូតលាស់ខួរក្បាល,STORY,unknown,,DHA với vai trò rõ là lý do chính; kết thúc bằng cảm xúc người mẹ.
+1001675789538349,INGRED,INGRED;BENEFIT;TRUST,ផ្សំឡើងពីរុក្ខជាតិដ៏កម្រ,CURIOSITY,unknown,,"Có 4 thảo dược được gọi tên; danh sách công dụng rất dài; 'công thức Đức' là TRUST. Caption >3.000 ký tự, chỉ đọc được phần đầu."
+1757272421900488,PAIN,PAIN;BENEFIT;INGRED,ក្រពះចុក ឆ្អល់ ក្រហាយ តឹង ណែន,DIRECT_INTRO,unknown,,Danh sách triệu chứng là phần lớn; 'công thức tự nhiên' phụ.
+1125866323368945,BENEFIT,BENEFIT;SOCIAL,ចង់បានមុខភ្លឺថ្លា រលោង Glow ស្អាត,QUESTION,unknown,,Đây là hướng dẫn cách dùng 3 sản phẩm theo thứ tự. Codebook v3 không có nhãn 'hướng dẫn sử dụng'. Gán BENEFIT (glow) với ghi chú.
+941443645044853,TRUST,TRUST;BENEFIT,មិនធ្វើទុកក្រពះ ឬ ប៉ះប៉ាល់ដល់សុខភាពឡើយ,DIRECT_INTRO,unknown,,Tiêu đề nhấn an toàn; phần còn lại là công dụng giảm cân chung.

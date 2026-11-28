@@ -1,0 +1,587 @@
+{
+ "id": "formChonTuKhoa1",
+ "name": "Form chọn từ khoá (tick chọn)",
+ "nodes": [
+  {
+   "parameters": {
+    "formTitle": "Chọn từ khoá cho lượt quét sau",
+    "formDescription": "Bấm Tiếp tục để xem đề xuất mới nhất của máy và tick chọn từ khoá.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Người chọn",
+       "placeholder": "tên của bạn (tuỳ chọn)",
+       "requiredField": false
+      }
+     ]
+    },
+    "responseMode": "onReceived",
+    "options": {
+     "path": "chon-tu-khoa",
+     "buttonLabel": "Tiếp tục"
+    }
+   },
+   "name": "Mở form chọn từ khoá",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.2,
+   "position": [
+    0,
+    300
+   ],
+   "id": "n01",
+   "webhookId": "b1f2c3d4-5e6f-4a7b-8c9d-chontukhoa01"
+  },
+  {
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "/home/node/.n8n-files/tu_khoa/de_xuat_moi_nhat.json",
+    "options": {}
+   },
+   "name": "Đọc đề xuất mới nhất",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    220,
+    200
+   ],
+   "id": "n02",
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "/home/node/.n8n-files/tu_khoa/keyword_chon.json",
+    "options": {}
+   },
+   "name": "Đọc lựa chọn hiện tại",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    440,
+    200
+   ],
+   "id": "n03",
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "let d = {};\ntry {\n  const it = $input.first();\n  if (it && it.binary && it.binary.data) {\n    const x = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));\n    d = Array.isArray(x) ? x[0] : x;\n  }\n} catch (e) { d = {}; }\nreturn [{ json: d }];"
+   },
+   "name": "Đề xuất (JSON)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    330,
+    380
+   ],
+   "id": "n04"
+  },
+  {
+   "parameters": {
+    "jsCode": "let d = {};\ntry {\n  const it = $input.first();\n  if (it && it.binary && it.binary.data) {\n    const x = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));\n    d = Array.isArray(x) ? x[0] : x;\n  }\n} catch (e) { d = {}; }\nreturn [{ json: d }];"
+   },
+   "name": "Lựa chọn hiện tại (JSON)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    550,
+    380
+   ],
+   "id": "n05"
+  },
+  {
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "/home/node/.n8n-files/tu_khoa/dich_tu_khoa.json",
+    "options": {}
+   },
+   "name": "Đọc từ điển dịch",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    660,
+    200
+   ],
+   "id": "n06",
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Tu dien dich tu khoa sang tieng Viet: co san + file tu_khoa/dich_tu_khoa.json (AI bo sung dan).\n// Ra: dich (tu dien da gop), can_dich (tu co chu Khmer chua co ban dich -> gui DeepSeek), ai_body.\nconst CO_SAN = {\n  'អាហារបំប៉ន': 'thực phẩm bổ sung / bổ dưỡng', 'ស្បែក': 'da', 'សម្រស់': 'sắc đẹp', 'ខូឡាជែន': 'collagen',\n  'អរម៉ូនស្ត្រី': 'nội tiết tố nữ', 'កាល់ស្យូម': 'canxi', 'ក្រែមសំណើម': 'kem dưỡng ẩm', 'សុខភាពស្ត្រី': 'sức khoẻ phụ nữ',\n  'ព្យាបាលមុន': 'trị mụn', 'សាប៊ូលាងសក់': 'xà phòng gội đầu', 'កាត់បន្ថយទម្ងន់': 'giảm cân', 'វីតាមីន': 'vitamin',\n  'probiotic': 'men vi sinh', 'whitening': 'làm trắng da', 'serum': 'serum', 'skincare': 'chăm sóc da',\n  'supplement': 'thực phẩm bổ sung', 'collagen': 'collagen', 'vitamin': 'vitamin',\n};\nlet file = {};\ntry {\n  const it = $input.first();\n  if (it && it.binary && it.binary.data) {\n    const x = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));\n    file = (Array.isArray(x) ? x[0] : x) || {};\n  }\n} catch (e) { file = {}; }\nconst dich = { ...CO_SAN, ...file };\nconst dx = $('Đề xuất (JSON)').first().json || {};\nconst chon = $('Lựa chọn hiện tại (JSON)').first().json.tu_khoa || [];\nconst tat_ca = [...new Set([...(dx.de_xuat || []).map((r) => r.keyword), ...chon, ...(dx.san_pham || []).map((r) => r.keyword)])];\nconst KHMER = /[ក-៿]/;\nconst can_dich = tat_ca.filter((k) => KHMER.test(k) && !dich[k]).slice(0, 40);\nconst ai_body = {\n  model: 'deepseek-v4.1-flash', temperature: 0,\n  messages: [\n    { role: 'system', content: 'Bạn dịch từ khoá tìm quảng cáo mỹ phẩm / thực phẩm chức năng tiếng Khmer sang tiếng Việt. ' +\n      'Mỗi từ dịch ngắn gọn (tối đa 6 chữ), giữ nguyên tên thương hiệu. Chỉ trả về MỘT object JSON {\"từ gốc\": \"nghĩa tiếng Việt\"}, không giải thích.' },\n    { role: 'user', content: JSON.stringify(can_dich) },\n  ],\n};\nreturn [{ json: { dich, can_dich, so_can_dich: can_dich.length, ai_body } }];\n"
+   },
+   "name": "Cần dịch?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    770,
+    380
+   ],
+   "id": "n07"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "d1",
+       "leftValue": "={{ $json.so_can_dich }}",
+       "operator": {
+        "type": "number",
+        "operation": "gt"
+       },
+       "rightValue": 0
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "name": "Có từ Khmer chưa dịch?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    880,
+    200
+   ],
+   "id": "n08"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.vilao.ai/v1/chat/completions",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBearerAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.ai_body) }}",
+    "options": {
+     "timeout": 60000
+    }
+   },
+   "name": "DeepSeek: dịch từ khoá",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1000,
+    60
+   ],
+   "id": "n09",
+   "credentials": {
+    "httpBearerAuth": {
+     "id": "2dzE4IvBABVQUf8B",
+     "name": "deepseek"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Gop ban dich AI vao tu dien (chi nhan tu da hoi), ghi lai file tu dien.\nconst truoc = $('Cần dịch?').first().json;\nconst d = $input.first().json || {};\nlet moi = {};\ntry {\n  const t = String((((d.choices || [])[0] || {}).message || {}).content || '');\n  const o = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));\n  for (const k of truoc.can_dich) if (typeof o[k] === 'string' && o[k].trim()) moi[k] = o[k].trim().slice(0, 60);\n} catch (e) { moi = {}; }\n// file tu dien chi luu phan AI dich (tu co san nam trong code)\nlet fileCu = {};\nfor (const [k, v] of Object.entries(truoc.dich)) fileCu[k] = v;\nreturn [{ json: { dich: { ...truoc.dich, ...moi }, file_tu_dien: { ...fileCu, ...moi }, moi_dich: Object.keys(moi).length } }];\n"
+   },
+   "name": "Gộp bản dịch",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1120,
+    60
+   ],
+   "id": "n10"
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $input.first().json.file_tu_dien }];"
+   },
+   "name": "Từ điển ra file",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1240,
+    -60
+   ],
+   "id": "n11"
+  },
+  {
+   "parameters": {
+    "operation": "toJson",
+    "mode": "once",
+    "options": {
+     "format": true
+    }
+   },
+   "name": "JSON từ điển",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    1460,
+    -60
+   ],
+   "id": "n12"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "/home/node/.n8n-files/tu_khoa/dich_tu_khoa.json",
+    "options": {}
+   },
+   "name": "Lưu dich_tu_khoa.json",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    1680,
+    -60
+   ],
+   "id": "n13"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Dung trang tick chon tu de xuat moi nhat. O tick san = danh sach dang dung (keyword_chon.json).\n// Nhan o tick: \"tu khoa — nghia tieng Viet · diem · ad phu hop/tong\"; khi luu, lay phan truoc \" — \" / \" · \".\nconst SEP = ' · ';\nconst dx = $('Đề xuất (JSON)').first().json || {};\nlet dangDung = ($('Lựa chọn hiện tại (JSON)').first().json.tu_khoa || []).map(String);\nconst dich = $json.dich || {};\n// n8n tach gia tri tick san theo dau phay -> bo dau phay trong nhan\nconst sach = (x) => String(x).replace(/,/g, ' /');\nconst ten = (k) => sach(k) + (dich[k] && dich[k].toLowerCase() !== String(k).toLowerCase() ? ' — ' + sach(dich[k]) : '');\nconst deXuat = dx.de_xuat || [];\nif (!dangDung.length) dangDung = dx.mac_dinh || [];\nconst nhan = (r) => ten(r.keyword) + SEP + r.diem + ' điểm' + SEP + r.so_phu_hop + '/' + r.so_ad + ' ad phù hợp' +\n  (r.chua_du_du_lieu ? SEP + 'chưa đủ dữ liệu' : '');\n// tu dang dung nhung khong con trong de xuat -> van hien de nguoi bo hoac giu\nconst ngoai = dangDung.filter((k) => !deXuat.some((r) => r.keyword === k));\nconst opts = [...deXuat.map(nhan), ...ngoai.map((k) => ten(k) + SEP + 'đang dùng, không có trong đề xuất')];\nconst tick = [...deXuat.filter((r) => dangDung.includes(r.keyword)).map(nhan), ...ngoai.map((k) => ten(k) + SEP + 'đang dùng, không có trong đề xuất')];\nconst sp = (dx.san_pham || []).map((r) => ten(r.keyword) + SEP + r.so_phu_hop + '/' + r.so_ad + ' ad phù hợp');\nconst fields = [\n  { fieldLabel: 'Từ khoá cho lượt sau', fieldType: 'checkbox', fieldOptions: { values: opts.map((o) => ({ option: o })) },\n    defaultValue: tick },   // mang nhan -> template n8n tick san (helper includes nhan mang hoac chuoi cach bang dau phay)\n];\nif (sp.length) fields.push({ fieldLabel: 'Thêm tên sản phẩm / thương hiệu (tốn phí SearchAPI, chưa thử trên Meta)', fieldType: 'checkbox',\n  fieldOptions: { values: sp.map((o) => ({ option: o })) } });\nfields.push({ fieldLabel: 'Thêm từ khác (mỗi dòng 1 từ)', fieldType: 'textarea', requiredField: false });\nconst luc = dx.luc ? new Date(dx.luc).toLocaleString('vi-VN', { timeZone: 'Asia/Phnom_Penh' }) : 'chưa có';\nreturn [{ json: {\n  tieu_de: 'Chọn từ khoá cho lượt quét sau',\n  mo_ta: 'Đề xuất tính lúc ' + luc + ' từ kho ' + (dx.so_ad_kho || 0) + ' ad. Ô đã tick = danh sách đang dùng (' + dangDung.length +\n    ' từ). Điểm = 50% tỷ lệ ad phù hợp + 30% số ad phù hợp + 20% ad mới 60 ngày. Tối đa 30 từ.',\n  fields } }];\n"
+   },
+   "name": "Dựng ô chọn",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1240,
+    200
+   ],
+   "id": "n14"
+  },
+  {
+   "parameters": {
+    "operation": "page",
+    "formTitle": "={{ $json.tieu_de }}",
+    "formDescription": "={{ $json.mo_ta }}",
+    "defineForm": "json",
+    "jsonOutput": "={{ JSON.stringify($json.fields) }}",
+    "options": {
+     "buttonLabel": "Lưu lựa chọn"
+    }
+   },
+   "name": "Trang tick chọn",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.3,
+   "position": [
+    1460,
+    200
+   ],
+   "id": "n15",
+   "webhookId": "b1f2c3d4-5e6f-4a7b-8c9d-chontukhoa02"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Doc lua chon tu trang tick -> danh sach tu khoa cho luot sau.\nconst SEP = ' · ';\nconst j = $input.first().json || {};\nconst dx = $('Đề xuất (JSON)').first().json || {};\nconst lay = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((s) => String(s).split(SEP)[0].split(' — ')[0].trim()).filter(Boolean);\nconst chon = lay(j['Từ khoá cho lượt sau']);\nconst sp = lay(j['Thêm tên sản phẩm / thương hiệu (tốn phí SearchAPI, chưa thử trên Meta)']);\nconst them = String(j['Thêm từ khác (mỗi dòng 1 từ)'] || '').split(/\\r?\\n|,/).map((s) => s.trim()).filter(Boolean);\nlet tu_khoa = [...new Set([...chon, ...sp, ...them])].slice(0, 30);\nlet nguon = 'nguoi_chon';\nif (!tu_khoa.length) { tu_khoa = dx.mac_dinh || []; nguon = 'may_top20_khong_tick'; }\nconst nguoi = String($('Mở form chọn từ khoá').first().json['Người chọn'] || '').trim();\nreturn [{ json: { tu_khoa, nguon, nguoi_chon: nguoi, luc: new Date().toISOString(), so_tu_khoa: tu_khoa.length,\n  tu_ngoai_de_xuat: tu_khoa.filter((k) => !(dx.de_xuat || []).some((r) => r.keyword === k)),\n  bo_so_voi_may: (dx.mac_dinh || []).filter((k) => !tu_khoa.includes(k)) } }];\n"
+   },
+   "name": "Áp dụng lựa chọn",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    200
+   ],
+   "id": "n16"
+  },
+  {
+   "parameters": {
+    "operation": "toJson",
+    "mode": "once",
+    "options": {
+     "format": true
+    }
+   },
+   "name": "JSON lựa chọn",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    1900,
+    200
+   ],
+   "id": "n17"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "/home/node/.n8n-files/tu_khoa/keyword_chon.json",
+    "options": {}
+   },
+   "name": "Ghi keyword_chon.json (người chọn)",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    2120,
+    120
+   ],
+   "id": "n18"
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "=/home/node/.n8n-files/tu_khoa/chon_{{ $('Áp dụng lựa chọn').first().json.luc.replace(/[-:]/g, '').slice(0, 15) }}.json",
+    "options": {}
+   },
+   "name": "Lưu lựa chọn theo lượt",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    2120,
+    280
+   ],
+   "id": "n19"
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "respondWith": "text",
+    "completionTitle": "Đã lưu lựa chọn",
+    "completionMessage": "={{ 'Lượt quét sau dùng ' + $('Áp dụng lựa chọn').first().json.so_tu_khoa + ' từ khoá: ' + $('Áp dụng lựa chọn').first().json.tu_khoa.join(', ') }}",
+    "options": {}
+   },
+   "name": "Đã lưu",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.3,
+   "position": [
+    2340,
+    200
+   ],
+   "id": "n20",
+   "webhookId": "b1f2c3d4-5e6f-4a7b-8c9d-chontukhoa03"
+  },
+  {
+   "parameters": {
+    "content": "## Form chọn từ khoá\nLink cố định: **http://localhost:5678/form/chon-tu-khoa** (workflow phải đang bật).\nHiện đề xuất mới nhất (sau lượt quét gần nhất) dạng ô tick; ô đã tick sẵn = danh sách đang dùng. Bấm Lưu → ghi `tu_khoa/keyword_chon.json`, lượt quét sau dùng ngay. Không mở form → giữ top 20 của máy.",
+    "width": 900,
+    "height": 180,
+    "color": 4
+   },
+   "name": "Ghi chú 21",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -40
+   ],
+   "id": "n21"
+  }
+ ],
+ "connections": {
+  "Mở form chọn từ khoá": {
+   "main": [
+    [
+     {
+      "node": "Đọc đề xuất mới nhất",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc đề xuất mới nhất": {
+   "main": [
+    [
+     {
+      "node": "Đề xuất (JSON)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đề xuất (JSON)": {
+   "main": [
+    [
+     {
+      "node": "Đọc lựa chọn hiện tại",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc lựa chọn hiện tại": {
+   "main": [
+    [
+     {
+      "node": "Lựa chọn hiện tại (JSON)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lựa chọn hiện tại (JSON)": {
+   "main": [
+    [
+     {
+      "node": "Đọc từ điển dịch",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc từ điển dịch": {
+   "main": [
+    [
+     {
+      "node": "Cần dịch?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cần dịch?": {
+   "main": [
+    [
+     {
+      "node": "Có từ Khmer chưa dịch?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Có từ Khmer chưa dịch?": {
+   "main": [
+    [
+     {
+      "node": "DeepSeek: dịch từ khoá",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Dựng ô chọn",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DeepSeek: dịch từ khoá": {
+   "main": [
+    [
+     {
+      "node": "Gộp bản dịch",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gộp bản dịch": {
+   "main": [
+    [
+     {
+      "node": "Từ điển ra file",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Dựng ô chọn",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Từ điển ra file": {
+   "main": [
+    [
+     {
+      "node": "JSON từ điển",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "JSON từ điển": {
+   "main": [
+    [
+     {
+      "node": "Lưu dich_tu_khoa.json",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dựng ô chọn": {
+   "main": [
+    [
+     {
+      "node": "Trang tick chọn",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Trang tick chọn": {
+   "main": [
+    [
+     {
+      "node": "Áp dụng lựa chọn",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Áp dụng lựa chọn": {
+   "main": [
+    [
+     {
+      "node": "JSON lựa chọn",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "JSON lựa chọn": {
+   "main": [
+    [
+     {
+      "node": "Ghi keyword_chon.json (người chọn)",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Lưu lựa chọn theo lượt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lưu lựa chọn theo lượt": {
+   "main": [
+    [
+     {
+      "node": "Đã lưu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true
+ },
+ "active": false,
+ "pinData": {}
+}

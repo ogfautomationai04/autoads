@@ -1,0 +1,202 @@
+# AutoAds – Meta Ads Intelligence cho thị trường Campuchia
+
+Hệ thống tự động thu thập và phân tích quảng cáo **mỹ phẩm** và **thực phẩm chức năng (TPCN)** tiếng Khmer trên Meta Ad Library. Kết quả được đưa lên một dashboard 360° (thị trường, sản phẩm, thông điệp, angle) và vào một vòng lặp để tự tối ưu bộ từ khoá tìm kiếm.
+
+Mọi thứ chạy trên **n8n** trong Docker trên máy nội bộ (`127.0.0.1:5678`).
+
+---
+
+## 1. Hệ thống làm gì
+
+```
+Từ khoá (do người chọn) ─► SearchAPI (Meta Ad Library, country=KH, ad mới nhất)
+   ─► lọc ad tiếng Khmer ─► bỏ ad đã có trong kho ─► chia đều tối đa N ad cho các từ khoá
+   ─► Puppeteer kiểm ID còn trên Ad Library và có phân phối ở Campuchia (tuần tự, ≥15 giây/ad)
+   ─► DeepSeek phân loại: ngành, subcategory, nhu cầu, USP, hook, angle, giá, ưu đãi
+   ─► kho ads_master.json ─► dashboard 360° HTML (+ Google Sheet nếu cấu hình)
+   ─► chấm điểm từ khoá ─► máy chọn sẵn top 20 ─► người tick chọn trên form ─► lượt quét sau
+```
+
+### 1.1 Tối ưu angle (lý lẽ bán hàng)
+
+**Angle** là lý lẽ mà quảng cáo dùng để thuyết phục khách mua hoặc tin sản phẩm. Hệ thống dùng codebook v3.1 gồm 10 nhãn:
+
+| Mã | Ý nghĩa | Mã | Ý nghĩa |
+|---|---|---|---|
+| PAIN | Vấn đề / nỗi đau | EXPERT | Chuyên gia xác nhận |
+| RESULT | Kết quả cụ thể | TRUST | An toàn / chứng nhận / nguồn gốc |
+| BENEFIT | Công dụng chung | OFFER | Ưu đãi / giá |
+| INGRED | Thành phần / cơ chế | EMOTION | Cảm xúc / hình ảnh |
+| SOCIAL | Bằng chứng xã hội | NOINFO | Không đủ thông tin |
+
+- **Nhiều nhãn trên một ad:** mỗi ad có một nhãn chính và các nhãn phụ.
+- **Bắt buộc câu trích:** mỗi nhãn phải kèm một câu trích nguyên văn từ caption.
+- **Quy tắc chọn nhãn chính:**
+  1. Lý lẽ ở câu đầu và được triển khai trong thân bài.
+  2. Nếu chưa phân định: lý lẽ chiếm nhiều chữ nhất.
+  3. Nếu vẫn hòa: theo thứ tự ưu tiên OFFER > EXPERT > SOCIAL > INGRED > TRUST > PAIN > RESULT > EMOTION > BENEFIT.
+  4. Hashtag không được tính là lý lẽ.
+- **Kiểm tự động:** mã nhãn phải thuộc danh mục, câu trích phải có thật trong caption, nhãn chính không được trống.
+  - Qua kiểm: `da_kiem_tu_dong` (✓ trên dashboard).
+  - Trượt kiểm: `can_xem_lai` (⚠).
+- **Kho cũ được gán bằng 2 model Claude (Haiku và Sonnet) độc lập:**
+  - Đồng thuận nhãn chính **80%** (kappa 0.76) trên 228 creative.
+  - Ở bộ 30 ad thử, đồng thuận tăng từ 57% khi dùng 1 nhãn lên 90% khi dùng codebook v3.1.
+  - Ad hai model cùng nhãn chính được ghi `dong_thuan` (✓✓).
+- **Dashboard, bảng Dữ liệu Ads:** hiện nhãn chính, nhãn phụ và trạng thái; rê chuột lên nhãn để xem câu trích.
+- **Giới hạn:** chưa có người gán nhãn để đo độ chính xác thật. Hai model đồng ý với nhau chỉ cho thấy nhãn ổn định, chưa chứng minh nhãn đúng.
+
+### 1.2 Vòng lặp tối ưu từ khoá (human-in-the-loop)
+
+- **Cuối mỗi lượt quét**, hệ thống chấm điểm mọi từ khoá trong kho trên thang 100:
+
+  **Điểm = 50 × tỷ lệ ad phù hợp + 30 × min(số ad phù hợp ÷ 30, 1) + 20 × min(ad phù hợp mới trong 60 ngày ÷ 10, 1)**
+
+- **Quy tắc đề xuất:**
+  - Từ mới cần có ít nhất 2 ad phù hợp.
+  - Từ đang dùng mà kho còn dưới 5 ad được giữ lại để đo tiếp.
+  - Tối đa 30 đề xuất.
+- **Máy chọn sẵn top 20** và ghi vào `output/tu_khoa/keyword_chon.json`. Lượt quét sau đọc file này lúc chạy.
+- **Người tick chọn** trên form có link cố định **http://localhost:5678/form/chon-tu-khoa**:
+  - Mỗi từ là một ô tick kèm **bản dịch tiếng Việt**, điểm và số ad phù hợp. Ô đã tick sẵn là danh sách đang dùng.
+  - Từ Khmer chưa có trong từ điển sẽ được DeepSeek dịch rồi lưu vào `output/tu_khoa/dich_tu_khoa.json`.
+  - Tên sản phẩm/thương hiệu chỉ là gợi ý, máy không tự chọn vì mỗi từ tốn phí SearchAPI.
+  - Có ô gõ thêm từ khác.
+- **Lịch sử:** mỗi lượt lưu `de_xuat_<thời điểm>.json` và `chon_<thời điểm>.json`.
+
+---
+
+## 2. Các workflow n8n
+
+Workflow được sinh bằng `n8n/workflows/build_workflow.py` từ code trong `n8n/workflows/src/`.
+
+| Workflow (ID) | Chạy | Việc làm |
+|---|---|---|
+| **Demo – Meta Ads ad tiếng Khmer** (`QoLqyIWCzfbxS9vb`) | Chạy tay; có sẵn lịch 07:00 nhưng đang tắt | Luồng chính ở mục 1, kết thúc bằng chấm điểm từ khoá |
+| **Form chọn từ khoá (tick chọn)** (`formChonTuKhoa1`) | Luôn bật (Form Trigger) | Trang tick chọn có bản dịch, ghi `keyword_chon.json` |
+| **Tối ưu từ khoá (vòng lặp, người chọn)** (`toiUuTuKhoa0001`) | Chạy tay | Chấm điểm lại từ kho mà không quét, ví dụ sau khi sửa kho |
+| **Phân tích sâu bằng AI** (`phanTichSau0001`) | Chạy tay | Bổ sung subcategory, USP, hook, angle v3.1… cho ad đã có trong kho |
+| **Dựng lại dashboard & Google Sheet** (`dungLaiDashboard1`) | Chạy tay | Dựng lại dashboard từ kho, không gọi API |
+| **Nạp dữ liệu POC** | Chạy tay | Nạp 375 ad của đợt POC 18/11 vào kho |
+| **[NGỪNG] Lấy tương tác** | – | Ngừng từ 26/11 vì quá chậm (khoảng 7 phút/Page) |
+| `test_*` | Chạy tay | Các workflow thử nghiệm |
+
+**Cấu hình chính** nằm trong `n8n/workflows/src/cau_hinh.js`:
+- `so_id_kiem_toi_da`: hiện là 30 ad mỗi lượt.
+- `so_trang_toi_da`: số trang SearchAPI mỗi từ khoá.
+- `tu_ngay`: chỉ lấy ad trong 2 ngày gần nhất.
+- `google_sheet_id`, model AI, trọng số Win Score.
+
+---
+
+## 3. Chi phí và thời gian
+
+### 3.1 Đơn giá
+
+| Dịch vụ | Giá |
+|---|---|
+| SearchAPI (Meta Ad Library) | **Bán theo gói tháng**: Developer $40/tháng cho 10.000 request; đơn giá quy đổi $4/1.000 request |
+| DeepSeek (`deepseek-v4.1-flash` qua relay `api.vilao.ai`) | Tạm tính theo giá DeepSeek chính thức: $0.30/1 triệu token vào, $1.20/1 triệu token ra. Khoảng $0.0013 mỗi ad |
+| Puppeteer, n8n, Docker | $0, chạy trên máy công ty |
+
+### 3.2 Chi phí và thời gian thực tế (27/11/2026)
+
+| Lượt chạy | Chi phí (đơn giá) | Thời gian |
+|---|---|---|
+| Quét 14 từ khoá, kiểm 30 ad (thu 356 ad, 290 ad tiếng Khmer, kho tăng lên 408) | $0.096 (SearchAPI $0.056, AI $0.04) | 23 phút 25 giây |
+| Quét 10 từ khoá, kiểm 3 ad | $0.045 | 2 phút 44 giây |
+| Thử 8 từ khoá mới (1 trang mỗi từ) | khoảng $0.03 | khoảng 1 phút |
+| Gán angle v3.1 bằng DeepSeek cho 261 ad | khoảng $0.25 (ước tính) | 1 phút 45 giây |
+| Chấm điểm từ khoá, dựng dashboard | $0 | 2–5 giây |
+| Mở form từ khoá, dịch từ mới | gần $0 | vài giây |
+
+**Vì sao một lượt quét lâu:** mỗi ad được kiểm mất khoảng **47 giây** (Puppeteer mở trang, AI phân loại, rồi chờ 15 giây theo giới hạn đã duyệt). SearchAPI và AI chỉ mất vài giây.
+
+### 3.3 Ước tính khi chạy hằng ngày
+
+| Cấu hình | Thời gian mỗi ngày | Chi phí mỗi tháng |
+|---|---|---|
+| **Hiện tại:** 10–14 từ, 1 trang mỗi từ, kiểm 30 ad | khoảng 25 phút | **khoảng $42** (gói SearchAPI $40, AI khoảng $2) |
+| Kiểm 100 ad mỗi lượt (trần đã duyệt) | khoảng 80 phút | khoảng $42–45 |
+| Quét đầy đủ hằng ngày | vài giờ | khoảng $252 (gói BigData $250) |
+
+Gói $40 có 10.000 request, trong khi cách chạy hiện tại chỉ dùng khoảng 400–1.300 request mỗi tháng. Vì vậy thêm từ khoá gần như không tốn thêm tiền; giới hạn thật là **thời gian**.
+
+---
+
+## 4. Cài đặt và chạy
+
+Yêu cầu: Docker Desktop, Git, Python 3.11 trở lên.
+
+```powershell
+# 1. Build image n8n + Puppeteer (Chromium, font Khmer) - chỉ làm 1 lần
+powershell -ExecutionPolicy Bypass -File docker\build_image.ps1
+
+# 2. Tạo file .env và điền N8N_ENCRYPTION_KEY (giữ cố định; mất key là mất credential)
+cd n8n
+Copy-Item .env.example .env
+
+# 3. Chạy n8n
+docker compose up -d          # mở http://localhost:5678 và tạo tài khoản owner
+
+# 4. Sinh workflow từ code rồi import vào n8n
+python workflows\build_workflow.py
+docker exec n8n n8n import:workflow --input=/home/node/.n8n-files/workflows/demo_meta_ads_kh.json
+docker exec n8n n8n import:workflow --input=/home/node/.n8n-files/workflows/form_chon_tu_khoa.json
+docker exec n8n n8n publish:workflow --id=formChonTuKhoa1     # bật form chọn từ khoá
+```
+
+5. Trong n8n, tạo 2 credential kiểu **Bearer Auth**, đặt tên `searchapi` (key SearchAPI) và `deepseek` (key AI). Gắn chúng vào các node HTTP nếu ID credential khác với ID trong `build_workflow.py`.
+6. Chạy workflow **Demo – Meta Ads** bằng nút Execute. Kết quả nằm ở:
+   - `n8n/output/kho/ads_master.json`: kho ad.
+   - `n8n/output/dashboard/dashboard_moi_nhat.html`: dashboard.
+   - `n8n/output/demo/`: kết quả, nhật ký và chi phí từng lượt.
+   - `n8n/output/tu_khoa/`: đề xuất và lựa chọn từ khoá.
+
+Tắt n8n: `docker compose stop`. Sao lưu: volume `n8n_data` và file `.env`.
+
+---
+
+## 5. Giới hạn vận hành (đã được pháp chế duyệt)
+
+- Kiểm từng ad tuần tự, **cách nhau ít nhất 15 giây**, **tối đa 100 ID** mỗi lượt.
+- Không đăng nhập Ad Library, không vượt captcha. **Gặp captcha hoặc trang đăng nhập thì dừng** và ghi đủ nhật ký.
+- n8n chỉ mở trên `127.0.0.1`, không public ra mạng.
+- Phiên đăng nhập Facebook (thư mục `n8n/bi_mat/`, tài khoản riêng do pháp chế duyệt) **không được đưa lên repo**.
+
+---
+
+## 6. Cấu trúc thư mục
+
+```
+docker/                       build image n8n + Puppeteer (patch thêm font Khmer)
+n8n/docker-compose.yml        dịch vụ n8n (cổng 5678 chỉ trên máy)
+n8n/.env.example              mẫu biến môi trường
+n8n/workflows/build_workflow.py   sinh toàn bộ workflow JSON
+n8n/workflows/phan_tich_spec.py   danh mục ngành/subcategory, codebook angle, prompt AI
+n8n/workflows/src/*.js        code các node: cấu hình, lọc Khmer, Puppeteer, AI, kho, dashboard,
+                              chấm điểm từ khoá, form tick chọn, dịch từ khoá
+n8n/workflows/*.json          workflow đã sinh (import vào n8n)
+n8n/toi_uu_angle/             dữ liệu gán nhãn angle (2 model, bộ kiểm 40 ad) và script so sánh
+n8n/toi_uu_keyword/           công cụ chấm điểm từ khoá chạy ngoài n8n (dự phòng)
+n8n/dang_nhap/                lưu phiên Facebook bằng Edge (chỉ dùng cho tính năng tương tác đã ngừng)
+n8n/puppeteer/, n8n/probe/, tools/pptr/   script kiểm Ad Library bằng Puppeteer (giai đoạn POC)
+scripts/                      script POC (SearchAPI, lọc Khmer, AI, engagement), keywords.csv
+```
+
+**Không có trong repo** (xem `.gitignore`): `n8n/output/` (kho, dashboard, kết quả), `evidence/` (dữ liệu thô POC), `n8n/bi_mat/` (phiên đăng nhập), `.env`, `node_modules/`, đáp án bộ kiểm mù 40 ad, bản clone `n8n-nodes-puppeteer` (tạo lại bằng `docker/build_image.ps1`).
+
+---
+
+## 7. Hạn chế và việc tiếp theo
+
+- **Angle:** chưa đo được độ chính xác thật. Cần người gán 40 ad trong bộ kiểm mù. Hook chưa được gán lại theo bộ mã mới.
+- **Từ khoá:**
+  - Điểm phản ánh chất lượng ad trong kho, chưa phải hiệu quả kinh doanh.
+  - Từ mới mới có 2–3 ad mỗi từ, cần thêm 3–5 lượt quét để so sánh công bằng.
+  - Mẫu nhỏ đang được điểm tỷ lệ quá cao; nên làm mượt tỷ lệ (Bayes) và thêm điểm "ad độc nhất".
+  - Từ Khmer cho các danh mục mới do AI soạn, chưa có người đọc Khmer xác nhận.
+- **Vận hành:**
+  - Form chỉ mở được trên máy chạy n8n.
+  - Bước chấm điểm ở cuối lượt quét chưa chạy thật lần nào; cùng đoạn code đó đã chạy đúng khi chạy tay.
+  - Google Sheets cần tạo credential OAuth trước khi dùng.

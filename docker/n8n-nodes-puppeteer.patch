@@ -1,0 +1,33 @@
+diff --git a/Dockerfile b/Dockerfile
+index f9810b9..2350edc 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -1,4 +1,4 @@
+-FROM docker.n8n.io/n8nio/n8n
++FROM n8nio/n8n:latest
+ 
+ USER root
+ 
+@@ -23,7 +23,8 @@ RUN apk add --no-cache \
+ 	ttf-freefont \
+ 	udev \
+ 	ttf-liberation \
+-	font-noto-emoji
++	font-noto-emoji \
++	font-noto-khmer
+ 
+ # Tell Puppeteer to use installed Chrome instead of downloading it
+ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+@@ -32,10 +33,10 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+ # Install n8n-nodes-puppeteer in a permanent location
+ RUN mkdir -p /opt/n8n-custom-nodes && \
+ 	cd /opt/n8n-custom-nodes && \
+-	npm install n8n-workflow
++	npm install --ignore-scripts n8n-workflow
+ COPY . /opt/n8n-custom-nodes/node_modules/n8n-nodes-puppeteer
+ RUN cd /opt/n8n-custom-nodes/node_modules/n8n-nodes-puppeteer && \
+-	npm install --include=dev && \
++	npm install --include=dev --ignore-scripts && \
+ 	npm run build && \
+ 	chown -R node:node /opt/n8n-custom-nodes
+ 

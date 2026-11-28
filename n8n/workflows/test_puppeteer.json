@@ -1,0 +1,99 @@
+{
+ "name": "TEST – Puppeteer: ID đã 404 / ad đã dừng (đáp án: not_found_web)",
+ "nodes": [
+  {
+   "parameters": {},
+   "name": "Chạy tay",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "id": "n01"
+  },
+  {
+   "parameters": {
+    "jsCode": "// CAU HINH LUOT CHAY - sua o day truoc khi demo.\n// Gioi han da duoc phap che duyet (KE_HOACH_XIN_PHE_DUYET.md muc 3): tuan tu, >= 15 giay/request,\n// toi da 100 ID moi lan, dung ngay khi gap captcha / trang dang nhap.\nreturn [{\n  json: {\n    // Demo: 2 tu khoa, 1 trang SearchAPI moi tu khoa. Chay that: 11 tu khoa trong scripts/keywords.csv.\n    tu_khoa: ['collagen', 'សម្រស់'],\n    country: 'KH',\n    so_id_kiem_toi_da: 3,          // so ad dua qua Puppeteer + AI trong luot nay (demo nho)\n    gioi_han_cung_id: 100,         // tran da duyet, khong vuot du sua so_id_kiem_toi_da\n    delay_giay: 15,                // >= 15 giay giua 2 request Ad Library (da duyet)\n    ai_model: 'deepseek-flash',    // DeepSeek API chinh thuc, che do non-thinking\n\n    // Gia de tinh chi phi (USD). Nguon: searchapi.io ($4/1.000 request);\n    // api-docs.deepseek.com/quick_start/pricing (doc 25/11/2026): gio cao diem, cache miss.\n    gia: {\n      searchapi_moi_1000_request: 4,\n      deepseek_vao_moi_trieu_token: 0.30,\n      deepseek_ra_moi_trieu_token: 1.20,\n      puppeteer: 0,\n    },\n    // Gia dinh de uoc tinh chi phi thang o quy mo that (sua theo thuc te).\n    quy_mo_that: {\n      request_searchapi_moi_luot_day_du: 1190, // do duoc o POC: 11 tu khoa, phan trang day du\n      ad_moi_can_ai_moi_ngay: 50,              // gia dinh: so ad tieng Khmer MOI moi ngay\n      token_vao_moi_ad_poc: 1122,              // do duoc o POC 20/11\n      token_ra_moi_ad_poc: 316,\n    },\n    bat_dau: new Date().toISOString(),\n  },\n}];\n"
+   },
+   "name": "Cấu hình",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    200,
+    0
+   ],
+   "id": "n03"
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{\"json\": {\"ad_library_id\": \"1292739912927549\", \"body_text\": \"ជាមួយនិងរូបរាងថ្មីស្តុបថ្មីឈុតទឹកអនាម័យ Lady Secret 🩷អាថ៌កំបាំងថែទាំតំបន់ពិសេស ប្រសិទ្ធភាពតាំងពីប្រើលើកដំបូង🌸 ប្រើជាឈុតដើម្បីទទួលបានប្រសិទ្ធភាពទ្វេដង\\n🩷មួយឈុតតម្លៃ 25$ (ប្រើបាន3ខែជាង)\\n📥​ សម្រាប់ព័ត៌មានបន្ថែម៖ ឆាតចូលផេក\\n☎️ 090559998 (តេលេក្រាម)\\n#LadySecret #femininehygiene #femininecare\", \"page_name\": \"KW Lady Serum ឯកទេសរោគស្រ្តី\"}}, {\"json\": {\"ad_library_id\": \"2101747654053060\", \"body_text\": \"📦ស្តុកថ្មី អីវ៉ាន់ថ្មី តម្លៃពិសេស បងៗ📦\\n\\n💊សម្រាប់អតិថិជនចង់រកវីតាមីនសុទ្ឋ 💯 នាំចូលពី សហរដ្ឋអាមេរិច🇺🇸 & អូស្ត្រាលី🇦🇺 ជំនួយដល់សុខភាព ខួរក្បាល សម្រស់ បុរស នារី ស្រ្តីមានផ្ទៃពោះ កូនក្មេង និងមនុស្សចាស់...។\\n\\n🎉 តោះនៅចាំអីទៀត ​ដាក់កម្ម៉ង់ឥឡូវនេះតាមរយៈ 𝐏𝐚𝐠𝐞 និង 𝐓𝐞𝐥𝐞𝐠𝐫𝐚𝐦 ខាងក្រោម។\\n\\n📥𝐓𝐞𝐥: 𝟎𝟗𝟔 𝟐𝟖 𝟐𝟒 𝟎𝟔𝟑\", \"page_name\": \"Healthy Vitamin Supplements\"}}];"
+   },
+   "name": "ID kiểm thử",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    400,
+    0
+   ],
+   "id": "t3"
+  },
+  {
+   "parameters": {
+    "operation": "runCustomScript",
+    "scriptCode": "// Node Puppeteer (Run Custom Script) - kiem 1 ad tren Meta Ad Library web, KHONG dang nhap.\n// Port tu n8n/puppeteer/adlib_check.js (da kiem 10/10 ID ngay 20/11).\n//  B1. Ton tai: tim q=<id> (Meta bo qua bo loc quoc gia khi tim theo ID).\n//  B2. Co phan phoi o Campuchia: tim CUM CAU trong caption, keyword_exact_phrase, country=KH.\n//      Khong thay o KH -> tim lai country=ALL de phan biet \"khong o KH\" va \"khong xac dinh\".\n// Gioi han da duyet: tuan tu, >= 15 giay giua 2 request, dung ngay khi gap captcha / trang dang nhap.\nconst cfg = $('Cấu hình').first().json;\nconst DELAY = Math.max(15, Number(cfg.delay_giay) || 15) * 1000;\nconst id = String($json.ad_library_id);\nconst log = [];\nconst sleep = (ms) => new Promise((r) => setTimeout(r, ms));\nconst jitter = () => DELAY + Math.floor(Math.random() * DELAY * 0.3);\n\nfunction extractJSONAfter(html, key) {\n  let i = html.indexOf(key);\n  if (i < 0) return null;\n  i += key.length;\n  let d = 0, j = i;\n  for (; j < html.length; j++) {\n    const c = html[j];\n    if (c === '\"') { j++; while (j < html.length && html[j] !== '\"') { if (html[j] === '\\\\') j++; j++; } }\n    else if (c === '{') d++;\n    else if (c === '}') { d--; if (d === 0) break; }\n  }\n  try { return JSON.parse(html.slice(i, j + 1)); } catch (e) { return null; }\n}\n\nfunction parseResults(html) {\n  const cap = /\"xfb_ad_library_is_captcha_required\":(true|false)/.exec(html);\n  const conn = extractJSONAfter(html, '\"search_results_connection\":');\n  if ((cap && cap[1] === 'true') || !conn) return { blocked: true, reason: cap && cap[1] === 'true' ? 'captcha' : 'khong_co_json' };\n  const ads = [];\n  for (const e of conn.edges || []) for (const n of (e.node && e.node.collated_results) || []) ads.push(n);\n  return { blocked: false, count: conn.count, ads, has_next: !!(conn.page_info && conn.page_info.has_next_page) };\n}\n\nfunction pickPhrase(text) {\n  const lines = String(text || '').split(/\\n+/).map((l) => l\n    .replace(/https?:\\/\\/\\S+|#\\S+|@\\S+/g, ' ')\n    .replace(/[^\\p{L}\\p{M}\\p{N}\\s,.'-]/gu, ' ')\n    .replace(/\\d{6,}/g, ' ')\n    .replace(/\\s+/g, ' ').trim());\n  const line = lines.find((l) => (l.match(/\\p{L}/gu) || []).length >= 12);\n  if (!line) return '';\n  if (line.length <= 45) return line;\n  const cut = line.slice(0, 45);\n  const sp = cut.lastIndexOf(' ');\n  return sp >= 15 ? cut.slice(0, sp) : line.split(' ')[0].slice(0, 60);\n}\n\nconst libUrl = (country, q, type) =>\n  'https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=' + country +\n  '&media_type=all&q=' + encodeURIComponent(q) + '&search_type=' + type;\n\n// Lan tai dau Meta tra 1 trang 403 nho (dat cookie) roi tu tai lai -> doi DOM co JSON (toi da ~25s).\nlet first = true;\nasync function load(url, buoc) {\n  if (!first) await sleep(jitter());\n  first = false;\n  const t0 = Date.now();\n  await $page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });\n  let html = '', r;\n  for (let i = 0; i < 25; i++) {\n    if (/\\/login|checkpoint/.test($page.url())) { r = { blocked: true, reason: 'trang_dang_nhap' }; break; }\n    try { html = await $page.content(); } catch (e) { html = ''; }\n    if (html.includes('\"search_results_connection\"') || /\"xfb_ad_library_is_captcha_required\":true/.test(html)) break;\n    await sleep(1000);\n  }\n  r = r || parseResults(html);\n  log.push({ ad_library_id: id, buoc, url, thoi_diem: new Date(t0).toISOString(), ms: Date.now() - t0,\n    ket_qua: r.blocked ? 'bi_chan:' + r.reason : 'count=' + r.count });\n  return r;\n}\n\nconst out = { ...$json, verify_status: '', o_cam: 'chua_kiem', cum_tim: '', blocked: false, ghi_chu_kiem: '' };\nawait $page.setExtraHTTPHeaders({ 'Accept-Language': 'en-US,en;q=0.9' });\nawait $page.setViewport({ width: 1280, height: 1600 });\n\ntry {\n  // B1: ID con ton tai tren Ad Library?\n  const r1 = await load(libUrl('ALL', id, 'keyword_unordered'), 'B1_ton_tai');\n  if (r1.blocked) {\n    Object.assign(out, { verify_status: 'blocked', blocked: true, ghi_chu_kiem: r1.reason });\n  } else {\n    const hit = r1.ads.find((a) => a.ad_archive_id === id);\n    if (!hit) {\n      out.verify_status = r1.count > 0 ? 'ambiguous' : 'not_found_web';\n      out.ghi_chu_kiem = r1.count > 0 ? 'tim theo ID ra ad khac' : 'Ad Library khong co ID nay';\n    } else {\n      out.verify_status = 'ok';\n      out.dang_chay = hit.is_active;\n      // B2: co phan phoi o Campuchia?\n      const phrase = pickPhrase(out.body_text);\n      out.cum_tim = phrase;\n      if (!phrase) { out.o_cam = 'khong_xac_dinh'; out.ghi_chu_kiem = 'caption khong du chu de tim'; }\n      else {\n        const rk = await load(libUrl('KH', phrase, 'keyword_exact_phrase'), 'B2_KH');\n        if (rk.blocked) Object.assign(out, { blocked: true, ghi_chu_kiem: 'B2 bi chan: ' + rk.reason });\n        else if (rk.ads.some((a) => a.ad_archive_id === id)) out.o_cam = 'co';\n        else {\n          const ra = await load(libUrl('ALL', phrase, 'keyword_exact_phrase'), 'B2_ALL_doi_chung');\n          if (ra.blocked) Object.assign(out, { blocked: true, ghi_chu_kiem: 'B2 bi chan: ' + ra.reason });\n          else {\n            out.o_cam = ra.ads.some((a) => a.ad_archive_id === id) ? 'khong' : 'khong_xac_dinh';\n            if (out.o_cam === 'khong_xac_dinh') out.ghi_chu_kiem = 'cum cau khong tim lai duoc ad';\n          }\n        }\n      }\n    }\n  }\n} catch (e) {\n  out.verify_status = out.verify_status || 'loi';\n  out.ghi_chu_kiem = String((e && e.message) || e).slice(0, 200);\n}\nout.nhat_ky_request = log;\nout.kiem_luc = new Date().toISOString();\nreturn [out];\n",
+    "options": {
+     "headless": true
+    }
+   },
+   "name": "Puppeteer: kiểm ID & Campuchia",
+   "type": "CUSTOM.puppeteer",
+   "typeVersion": 1,
+   "position": [
+    600,
+    0
+   ],
+   "id": "n11"
+  }
+ ],
+ "connections": {
+  "Chạy tay": {
+   "main": [
+    [
+     {
+      "node": "Cấu hình",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cấu hình": {
+   "main": [
+    [
+     {
+      "node": "ID kiểm thử",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ID kiểm thử": {
+   "main": [
+    [
+     {
+      "node": "Puppeteer: kiểm ID & Campuchia",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "active": false,
+ "id": "testPuppeteer01"
+}

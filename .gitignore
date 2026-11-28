@@ -1,0 +1,32 @@
+# Bi mat va phien dang nhap - KHONG BAO GIO commit
+.env
+**/.env
+n8n/bi_mat/
+n8n/output/bi_mat/
+n8n/workflows/credentials.local.json
+.claude/
+
+# Du lieu va ket qua chay (kho ad, dashboard, ket qua, du lieu tho POC)
+n8n/output/
+evidence/
+toi_uu_keyword/thu_8/raw/
+n8n/probe/ids.json
+RESULT_DEEPSEEK.csv
+*.xlsx
+*.docx
+*.pdf
+
+# Dap an bo kiem mu 40 ad (giu bi mat de nguoi gan khong bi anh huong)
+n8n/toi_uu_angle/kiem_40_ad_dap_an_an.csv
+n8n/toi_uu_angle/kiem_40_ad_dap_an_nhieu_nhan.csv
+n8n/toi_uu_angle/kiem_40_ad_nhan_AI_va_caption_viet.csv
+
+# Ban clone node Puppeteer (tao lai bang docker/build_image.ps1)
+n8n/n8n-nodes-puppeteer/
+
+# Thu vien / tam
+node_modules/
+__pycache__/
+*.pyc
+*.log
+n8n/workflows/*.tmp
