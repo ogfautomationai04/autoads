@@ -4,6 +4,30 @@ Hệ thống tự động thu thập và phân tích quảng cáo **mỹ phẩm*
 
 Mọi thứ chạy trên **n8n** trong Docker trên máy nội bộ (`127.0.0.1:5678`).
 
+### Ảnh giao diện
+
+Chụp từ bản chạy thật ngày 28/11/2026 (kho 408 ad, 281 ad thuộc ngành). Dữ liệu ad lấy từ Meta Ad Library công khai.
+
+**Dashboard 360°, trang tổng quan:** số liệu chính, nhận định tự sinh từ số liệu, cây lọc Ngành → Subcategory bên trái.
+
+![Dashboard – Executive Overview](docs/anh/01_tong_quan.png)
+
+**Product Intelligence:** điểm Product Win Score theo 6 tiêu chí và bảng xếp hạng sản phẩm.
+
+![Dashboard – Product Intelligence](docs/anh/03_san_pham.png)
+
+**Creative Intelligence:** phân bố angle theo codebook v3.1 và loại hook kèm tuổi ad.
+
+![Dashboard – Creative Intelligence](docs/anh/02_creative_angle.png)
+
+**Bảng Dữ liệu Ads:** mỗi ad có angle chính, angle phụ, trạng thái kiểm (✓✓ hai model đồng ý, ✓ qua kiểm tự động, ⚠ cần xem lại) và loại hook. Rê chuột lên angle để xem câu trích làm bằng chứng.
+
+![Dashboard – Dữ liệu Ads](docs/anh/04_du_lieu_ads.png)
+
+**Form chọn từ khoá** (http://localhost:5678/form/chon-tu-khoa): mỗi từ có nghĩa tiếng Việt, điểm và số ad phù hợp. Ô tick sẵn là danh sách đang dùng.
+
+<img src="docs/anh/05_form_chon_tu_khoa.png" alt="Form chọn từ khoá" width="560">
+
 ---
 
 ## 1. Hệ thống làm gì
