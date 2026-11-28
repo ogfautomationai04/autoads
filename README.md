@@ -117,6 +117,20 @@ Một lượt quét chỉ dùng 10 từ khoá chung máy tìm được: tối đ
 - **Đọc đúng:** mỗi từ mới chỉ có 3–6 ad nên kết luận còn yếu; đa số được gắn "chưa đủ dữ liệu" và giữ lại để đo tiếp. Từ khoá mới mở thêm nhóm **dạ dày / đường ruột / khớp** mà bộ từ cũ hầu như không có.
 - **Vòng sau:** máy tiếp tục tìm từ mới từ kho đã lớn hơn, ví dụ ស្បូន (tử cung), ទល់លាមក (táo bón), មានផ្ទៃពោះ (mang thai). Từ quá chung như សុខភាព (sức khoẻ) cần người lọc bỏ.
 
+### 1.4 Quét với 15 từ khoá (10 cũ + 5 mới tốt, 28/11/2026)
+
+Người chọn giữ 10 từ cũ và thêm 5 từ tốt ở mục 1.3: ក្រពះ, មុខជាំ, ភ្លឺថ្លា, ពោះវៀន, ស្នាមអុចខ្មៅ. Lượt quét tối đa 30 ad (khoảng 2 ad mỗi từ), chạy 22 phút 23 giây, không bị chặn.
+
+- **Kết quả chung:** thêm 30 ad (438 → 468), **22/30 phù hợp (73%)**.
+- **Theo từng từ** (ad phù hợp / ad mới):
+  - Mạnh: ភ្លឺថ្លា 5/7, ពោះវៀន 4/4, vitamin 3/3.
+  - Đều 2/2: អាហារបំប៉ន, serum, ខូឡាជែន, ក្រែមសំណើម, collagen, អរម៉ូនស្ត្រី, ក្រពះ, មុខជាំ.
+  - Trung bình: ស្នាមអុចខ្មៅ 2/3, សម្រស់ 1/2.
+  - Kém lượt này: ស្បែក (da) 0/2, កាល់ស្យូម (canxi) 0/2.
+- **Điểm từ khoá sau lượt:** 5 từ mới đứng ngang từ cũ: ក្រពះ hạng 6 (74 điểm), ពោះវៀន hạng 7 (71), មុខជាំ hạng 10 (68), ភ្លឺថ្លា hạng 13 (64), ស្នាមអុចខ្មៅ hạng 16 (56,7). កាល់ស្យូម tụt từ 59 xuống 39 điểm, nên cân nhắc bỏ.
+- **Từ mới máy tìm cho vòng sau:** អាចម៍រុយ (tàn nhang) 11/12, ទល់លាមក (táo bón) 8/8, ជាតិពុល (độc tố) 8/9, ស្នាមជាំ (vết thâm) 8/11, ក្តៅក្រហាយ (nóng rát dạ dày) 6/6, ហើមពោះ (đầy bụng) 4/4.
+- **Đọc đúng:** mỗi từ chỉ 2–3 ad mỗi lượt nên số liệu còn mỏng; cần thêm vài lượt hoặc tăng `so_id_kiem_toi_da` để kết luận chắc hơn. Ảnh giao diện ở đầu trang chụp trước lượt này (kho 438 ad).
+
 ---
 
 ## 2. Các workflow n8n
