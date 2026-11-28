@@ -6,7 +6,7 @@ Mọi thứ chạy trên **n8n** trong Docker trên máy nội bộ (`127.0.0.1:
 
 ### Ảnh giao diện
 
-Chụp từ bản chạy thật ngày 28/11/2026 (kho 408 ad, 281 ad thuộc ngành). Dữ liệu ad lấy từ Meta Ad Library công khai.
+Chụp từ bản chạy thật ngày 28/11/2026 (kho 438 ad, 303 ad thuộc ngành). Dữ liệu ad lấy từ Meta Ad Library công khai.
 
 **Dashboard 360°, trang tổng quan:** số liệu chính, nhận định tự sinh từ số liệu, cây lọc Ngành → Subcategory bên trái.
 
@@ -93,6 +93,29 @@ Từ khoá (do người chọn) ─► SearchAPI (Meta Ad Library, country=KH, a
   - Tên sản phẩm/thương hiệu chỉ là gợi ý, máy không tự chọn vì mỗi từ tốn phí SearchAPI.
   - Có ô gõ thêm từ khác.
 - **Lịch sử:** mỗi lượt lưu `de_xuat_<thời điểm>.json` và `chon_<thời điểm>.json`.
+
+### 1.3 Quét thử 10 từ khoá mới (28/11/2026)
+
+Một lượt quét chỉ dùng 10 từ khoá chung máy tìm được: tối đa 30 ad, chia đều khoảng 3 ad mỗi từ. Thời gian 21 phút 49 giây, 10 request SearchAPI.
+
+- **Kết quả chung:** thêm 30 ad mới vào kho (408 → 438). **22/30 ad phù hợp (73%)**, cao hơn tỷ lệ của kho cũ (272/408, 67%).
+- **Theo từng từ** (một ad có thể khớp nhiều từ nên tổng lớn hơn 30):
+
+| Từ khoá | Nghĩa | Ad mới | Phù hợp | Nhóm sản phẩm tìm được | Nhận xét |
+|---|---|---|---|---|---|
+| ក្រពះ | dạ dày | 6 | 6 | dạ dày, men vi sinh, bổ khớp, sinh lý | Tốt nhất, vào top 7 đề xuất (68 điểm) |
+| មុខជាំ | mặt thâm | 4 | 4 | sữa rửa mặt, mỹ phẩm, phụ khoa | Tốt |
+| ភ្លឺថ្លា | sáng mịn | 3 | 3 | serum, collagen | Tốt |
+| ពោះវៀន | đường ruột | 3 | 3 | dạ dày, men vi sinh | Tốt |
+| ស្នាមអុចខ្មៅ | vết thâm đen | 3 | 3 | collagen | Tốt |
+| សំណើម | độ ẩm | 5 | 4 | serum, dưỡng thể, rạn da | Khá |
+| ឈឺសន្លាក់ | đau khớp | 3 | 2 | bổ khớp | Khá |
+| ឡេលាបខ្លួន | kem dưỡng thể | 3 | 2 | sữa tắm, collagen | Khá |
+| គេងមិនលក់ | khó ngủ | 4 | 2 | men vi sinh, phụ khoa | Yếu, lẫn ad ngoài ngành |
+| ប្រូបាយអូទិក | probiotic (chữ Khmer) | 3 | 0 | – | Bỏ; dùng `probiotic` chữ Latin tốt hơn |
+
+- **Đọc đúng:** mỗi từ mới chỉ có 3–6 ad nên kết luận còn yếu; đa số được gắn "chưa đủ dữ liệu" và giữ lại để đo tiếp. Từ khoá mới mở thêm nhóm **dạ dày / đường ruột / khớp** mà bộ từ cũ hầu như không có.
+- **Vòng sau:** máy tiếp tục tìm từ mới từ kho đã lớn hơn, ví dụ ស្បូន (tử cung), ទល់លាមក (táo bón), មានផ្ទៃពោះ (mang thai). Từ quá chung như សុខភាព (sức khoẻ) cần người lọc bỏ.
 
 ---
 
