@@ -6,19 +6,43 @@ Mọi thứ chạy trên **n8n** trong Docker trên máy nội bộ (`127.0.0.1:
 
 ### Ảnh giao diện
 
-Chụp từ bản chạy thật ngày 28/11/2026 (kho 438 ad, 303 ad thuộc ngành). Dữ liệu ad lấy từ Meta Ad Library công khai.
+Chụp từ bản chạy thật ngày 28/11/2026 (kho 468 ad, 327 ad thuộc ngành), theo thứ tự các trang của dashboard. Dữ liệu ad lấy từ Meta Ad Library công khai.
 
-**Dashboard 360°, trang tổng quan:** số liệu chính, nhận định tự sinh từ số liệu, cây lọc Ngành → Subcategory bên trái.
+**01 · Executive Overview:** số liệu chính, nhận định tự sinh từ số liệu, cây lọc Ngành → Subcategory bên trái. Chọn một nhánh thì mọi trang tính lại cho nhánh đó.
 
 ![Dashboard – Executive Overview](docs/anh/01_tong_quan.png)
 
-**Product Intelligence:** điểm Product Win Score theo 6 tiêu chí và bảng xếp hạng sản phẩm.
+**02 · Market Trend:** tỷ trọng từng ngành trong ad mới 30 ngày so với ad cũ hơn, kèm biểu đồ ad theo tháng.
+
+![Dashboard – Market Trend](docs/anh/06_xu_huong.png)
+
+**03 · Product Intelligence:** Product Win Score theo 6 tiêu chí và bảng xếp hạng sản phẩm.
 
 ![Dashboard – Product Intelligence](docs/anh/03_san_pham.png)
 
-**Creative Intelligence:** phân bố angle theo codebook v3.1 và loại hook kèm tuổi ad.
+**04 · Competitor Intelligence:** Page quảng cáo mạnh nhất (share of voice, ad mới, tuổi ad, hook, angle, định dạng) và ai dẫn đầu từng ngành.
+
+![Dashboard – Competitor Intelligence](docs/anh/07_doi_thu.png)
+
+**05 · Customer Intelligence:** nhu cầu, đối tượng khách hàng và bảng Nhu cầu × Ngành.
+
+![Dashboard – Customer Intelligence](docs/anh/08_khach_hang.png)
+
+**06 · Creative Intelligence:** phân bố angle theo codebook v3.1 và loại hook kèm tuổi ad.
 
 ![Dashboard – Creative Intelligence](docs/anh/02_creative_angle.png)
+
+**07 · Pricing & Offer:** phân khúc giá, chiến thuật ưu đãi, giá theo subcategory.
+
+![Dashboard – Pricing & Offer](docs/anh/09_gia_uu_dai.png)
+
+**08 · Key Win & Opportunity:** top 3 sản phẩm với Winning Product / Audience / USP / Angle / Creative / Offer và giả thuyết để test; subcategory có ad chạy lâu nhưng ít người bán.
+
+![Dashboard – Key Win & Opportunity](docs/anh/10_co_hoi.png)
+
+**Phân tích chéo:** chọn hai chiều bất kỳ (ví dụ Nhu cầu × Angle), bấm ô để xem đúng các ad.
+
+![Dashboard – Phân tích chéo](docs/anh/11_phan_tich_cheo.png)
 
 **Bảng Dữ liệu Ads:** mỗi ad có angle chính, angle phụ, trạng thái kiểm (✓✓ hai model đồng ý, ✓ qua kiểm tự động, ⚠ cần xem lại) và loại hook. Rê chuột lên angle để xem câu trích làm bằng chứng.
 
@@ -129,7 +153,7 @@ Người chọn giữ 10 từ cũ và thêm 5 từ tốt ở mục 1.3: ក្�
   - Kém lượt này: ស្បែក (da) 0/2, កាល់ស្យូម (canxi) 0/2.
 - **Điểm từ khoá sau lượt:** 5 từ mới đứng ngang từ cũ: ក្រពះ hạng 6 (74 điểm), ពោះវៀន hạng 7 (71), មុខជាំ hạng 10 (68), ភ្លឺថ្លា hạng 13 (64), ស្នាមអុចខ្មៅ hạng 16 (56,7). កាល់ស្យូម tụt từ 59 xuống 39 điểm, nên cân nhắc bỏ.
 - **Từ mới máy tìm cho vòng sau:** អាចម៍រុយ (tàn nhang) 11/12, ទល់លាមក (táo bón) 8/8, ជាតិពុល (độc tố) 8/9, ស្នាមជាំ (vết thâm) 8/11, ក្តៅក្រហាយ (nóng rát dạ dày) 6/6, ហើមពោះ (đầy bụng) 4/4.
-- **Đọc đúng:** mỗi từ chỉ 2–3 ad mỗi lượt nên số liệu còn mỏng; cần thêm vài lượt hoặc tăng `so_id_kiem_toi_da` để kết luận chắc hơn. Ảnh giao diện ở đầu trang chụp trước lượt này (kho 438 ad).
+- **Đọc đúng:** mỗi từ chỉ 2–3 ad mỗi lượt nên số liệu còn mỏng; cần thêm vài lượt hoặc tăng `so_id_kiem_toi_da` để kết luận chắc hơn.
 
 ---
 
