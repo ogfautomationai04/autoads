@@ -132,6 +132,13 @@ class WF:
         if khong_luu_du_lieu:   # key nhap tu form nam trong du lieu lan chay -> khong luu lich su lan chay
             settings.update({"saveManualExecutions": False, "saveDataSuccessExecution": "none",
                              "saveDataErrorExecution": "none", "saveExecutionProgress": False})
+        if KHONG_KEY:   # server khong giu credential: bo tham chieu de workflow van bat duoc (goi API se loi 401, node co onError thi bo qua)
+            for n in self.nodes:
+                cred = (n.get("credentials") or {}).get("httpBearerAuth")
+                if cred and cred["name"] in KEY_THEO_CRED:
+                    n["parameters"]["authentication"] = "none"
+                    n["parameters"].pop("genericAuthType", None)
+                    del n["credentials"]
         wf = {"id": wid, "name": name, "nodes": self.nodes, "connections": self.conn,
               "settings": settings, "active": False, "pinData": {}}
         out = os.path.join(HERE, fname)
@@ -160,6 +167,7 @@ FORM_TU_KHOA_PATH = "chon-tu-khoa"
 # Ban tren server: N8N_PUBLIC_URL=https://n8n.ogfs.asia N8N_FORM_AUTH=1 python build_workflow.py
 FORM_TU_KHOA_URL = os.environ.get("N8N_PUBLIC_URL", "http://localhost:5678").rstrip("/") + "/form/" + FORM_TU_KHOA_PATH
 FORM_AUTH = os.environ.get("N8N_FORM_AUTH") == "1"   # form public -> bat buoc dang nhap (credential Basic Auth tao trong n8n)
+KHONG_KEY = os.environ.get("N8N_KHONG_KEY") == "1"   # server khong luu key (n8n.ogfs.asia): bo tham chieu credential searchapi/deepseek
 
 # Chay quet tu dashboard: nguoi chay nhap key vao form, key khong luu thanh credential
 WF_CHAY_QUET = "chayQuetNhapKey1"
