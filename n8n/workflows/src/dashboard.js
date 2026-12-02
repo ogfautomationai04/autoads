@@ -78,9 +78,9 @@ footer{padding:0 20px 32px;font-size:12px;color:var(--muted)}
 </style></head><body>
 <header><div><h1>Meta Ads Intelligence 360° – Campuchia (mỹ phẩm & TPCN)</h1>
 <div class="sub">Cập nhật ${vn(C.hom_nay || T.hom_nay)} · Dữ liệu ad đang chạy tới ${vn(C.ngay_moc || T.ngay_moc)} · ${D.length} ad mỹ phẩm / TPCN (trên ${C.so_ad_kho ?? '—'} ad tiếng Khmer trong kho) · Nguồn: Meta Ad Library (SearchAPI), lọc tiếng Khmer, phân loại bằng AI${C.lech_nganh ? ' · ' + C.lech_nganh + ' ad AI xếp khác ngành ban đầu' : ''}</div></div>
-<div class="hd-act"><a class="theme" id="link-form" href="/form/chon-tu-khoa" hidden>☑ Chọn từ khoá</a><a class="theme" id="link-n8n" href="/home/workflows" hidden>⚙ n8n</a>
+<div class="hd-act"><a class="theme" id="link-chay" href="/form/chay-quet" target="_blank" rel="noopener" hidden>▶ Chạy quét</a><a class="theme" id="link-form" href="/form/chon-tu-khoa" hidden>☑ Chọn từ khoá</a><a class="theme" id="link-n8n" href="/home/workflows" hidden>⚙ n8n</a>
 <button type="button" class="theme" id="doi-giao-dien" aria-label="Đổi giao diện sáng / tối"></button></div></header>
-<script>if(/^https?:$/.test(location.protocol)){document.getElementById("link-n8n").hidden=false;document.getElementById("link-form").hidden=false;}</script>
+<script>if(/^https?:$/.test(location.protocol)){document.getElementById("link-n8n").hidden=false;document.getElementById("link-form").hidden=false;document.getElementById("link-chay").hidden=false;}</script>
 <div id="app"><p class="muted" style="padding:20px">Đang tải… (cần bật JavaScript)</p></div>
 <footer><b>Cách đọc:</b> số ad là số quảng cáo <b>quan sát được</b> trên Meta Ad Library, không phải doanh số hay chi tiêu (Meta không công bố reach / chi tiêu cho ad thương mại ở Campuchia).
 Category, subcategory, nhu cầu, USP, angle, hook, giá do AI đọc từ caption, <b>chưa có người duyệt</b>. N/A = không có dữ liệu.</footer>

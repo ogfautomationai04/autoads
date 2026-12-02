@@ -127,9 +127,13 @@ class WF:
             p.update({"sendBody": True, "specifyBody": "json", "jsonBody": body})
         return self.node(name, "n8n-nodes-base.httpRequest", 4.2, x, y, p, retryOnFail=True, maxTries=2, waitBetweenTries=3000)
 
-    def dump(self, wid, name, fname):
+    def dump(self, wid, name, fname, khong_luu_du_lieu=False):
+        settings = {"executionOrder": "v1", "saveManualExecutions": True}
+        if khong_luu_du_lieu:   # key nhap tu form nam trong du lieu lan chay -> khong luu lich su lan chay
+            settings.update({"saveManualExecutions": False, "saveDataSuccessExecution": "none",
+                             "saveDataErrorExecution": "none", "saveExecutionProgress": False})
         wf = {"id": wid, "name": name, "nodes": self.nodes, "connections": self.conn,
-              "settings": {"executionOrder": "v1", "saveManualExecutions": True}, "active": False, "pinData": {}}
+              "settings": settings, "active": False, "pinData": {}}
         out = os.path.join(HERE, fname)
         json.dump(wf, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print("OK ->", out, "| nodes:", len(self.nodes))
@@ -156,6 +160,28 @@ FORM_TU_KHOA_PATH = "chon-tu-khoa"
 # Ban tren server: N8N_PUBLIC_URL=https://n8n.ogfs.asia N8N_FORM_AUTH=1 python build_workflow.py
 FORM_TU_KHOA_URL = os.environ.get("N8N_PUBLIC_URL", "http://localhost:5678").rstrip("/") + "/form/" + FORM_TU_KHOA_PATH
 FORM_AUTH = os.environ.get("N8N_FORM_AUTH") == "1"   # form public -> bat buoc dang nhap (credential Basic Auth tao trong n8n)
+
+# Chay quet tu dashboard: nguoi chay nhap key vao form, key khong luu thanh credential
+WF_CHAY_QUET = "chayQuetNhapKey1"
+FORM_CHAY_PATH = "chay-quet"
+FORM_KEY_NODE = "Nhập API key để chạy"
+KEY_THEO_CRED = {"searchapi": "SearchAPI key", "deepseek": "DeepSeek key"}
+
+
+def dung_key_tu_form(w):
+    """Doi moi node HTTP dung credential searchapi/deepseek sang header Authorization lay tu form (khong dung credential)."""
+    for n in w.nodes:
+        cred = (n.get("credentials") or {}).get("httpBearerAuth")
+        if n["type"] != "n8n-nodes-base.httpRequest" or not cred or cred["name"] not in KEY_THEO_CRED:
+            continue
+        field = KEY_THEO_CRED[cred["name"]]
+        p = n["parameters"]
+        p["authentication"] = "none"
+        p.pop("genericAuthType", None)
+        p["sendHeaders"] = True
+        p["headerParameters"] = {"parameters": [{"name": "Authorization",
+            "value": "={{ 'Bearer ' + String($('" + FORM_KEY_NODE + "').first().json['" + field + "'] || '').trim() }}"}]}
+        del n["credentials"]
 WF_FORM_TU_KHOA = "formChonTuKhoa1"
 
 
@@ -254,112 +280,139 @@ def kho_dashboard_sheets(w, src, x, y, gop_js="gop_kho.js", gop_name="Gộp vào
 
 
 # =================== 1. WORKFLOW DEMO (HANG NGAY) ===================
-w = WF()
-t1 = w.node("Chạy tay", "n8n-nodes-base.manualTrigger", 1, 0, 300)
-t2 = w.node("Lịch hằng ngày 07:00 (chưa bật)", "n8n-nodes-base.scheduleTrigger", 1.2, 0, 480,
-            {"rule": {"interval": [{"field": "days", "triggerAtHour": 7}]}})
-dtk = doc_tu_khoa(w, 110, 560)
-cfg = w.code("Cấu hình", 220, 380, js("cau_hinh.js"))
-w.link(t1, dtk); w.link(t2, dtk); w.link(dtk, cfg)
-kho = doc_kho(w, 440, 380, cfg)
-kw = w.code("Tách từ khoá", 880, 380,
-            "const c = $('Cấu hình').first().json;\nreturn c.tu_khoa.map((k) => ({ json: { keyword: k, country: c.country } }));")
-w.link(kho, kw)
-sa = w.node("SearchAPI: tìm ad", "n8n-nodes-base.httpRequest", 4.2, 1100, 380, {
-    "url": "https://www.searchapi.io/api/v1/search",
-    "authentication": "genericCredentialType", "genericAuthType": "httpBearerAuth",
-    "sendQuery": True,
-    "queryParameters": {"parameters": [
-        {"name": "engine", "value": "meta_ad_library"},
-        {"name": "q", "value": "={{ $json.keyword }}"},
-        {"name": "country", "value": "={{ $json.country }}"},
-        {"name": "active_status", "value": "active"},
-        {"name": "ad_type", "value": "all"},
-        {"name": "sort_by", "value": "={{ $('Cấu hình').first().json.sap_xep }}"},
-        {"name": "start_date", "value": "={{ $('Cấu hình').first().json.tu_ngay }}"}]},
-    "options": {"batching": {"batch": {"batchSize": 1, "batchInterval": 1000}}, "timeout": 90000,
-                "pagination": {"pagination": {
-                    "paginationMode": "updateAParameterInEachRequest",
-                    "parameters": {"parameters": [{"type": "qs", "name": "next_page_token",
-                                                   "value": "={{ $response.body.pagination.next_page_token }}"}]},
-                    "paginationCompleteWhen": "other",
-                    "completeExpression": "={{ !($response.body.pagination && $response.body.pagination.next_page_token) }}",
-                    "limitPagesFetched": True,
-                    "maxRequests": "={{ $('Cấu hình').first().json.so_trang_toi_da }}",
-                    "requestInterval": 1000}}}},
-    credentials=CRED_SEARCHAPI, retryOnFail=True, maxTries=3, waitBetweenTries=5000)
-w.link(kw, sa)
-ch = w.code("Chuẩn hoá ad", 1320, 380, js("chuan_hoa_ad.js"))
-w.link(sa, ch)
-kh = w.code("Lọc ad tiếng Khmer", 1540, 380, js("loc_khmer.js"), alwaysOutputData=True)
-w.link(ch, kh)
-bo = w.code("Bỏ ad đã có trong kho", 1760, 380, js("bo_ad_da_co.js"), alwaysOutputData=True)
-w.link(kh, bo)
-lim = w.code("Giới hạn số ID (≤100)", 1980, 380, js("gioi_han.js"))
-w.link(bo, lim)
+def build_demo(form_key=False):
+    w = WF()
+    if form_key:
+        t1 = w.node(FORM_KEY_NODE, "n8n-nodes-base.formTrigger", 2.2, 0, 380, {
+            "formTitle": "Chạy quét quảng cáo",
+            "formDescription": "Nhập API key của bạn để chạy toàn bộ luồng: tìm ad (SearchAPI) → kiểm ID → AI phân loại → kho → dashboard → đề xuất từ khoá. "
+                               "Key chỉ dùng trong lượt này, KHÔNG được lưu. Một lượt khoảng 25 phút; không bấm chạy lần 2 khi lượt trước chưa xong.",
+            "formFields": {"values": [
+                {"fieldLabel": "SearchAPI key", "fieldType": "password", "requiredField": True},
+                {"fieldLabel": "DeepSeek key", "fieldType": "password", "requiredField": True}]},
+            "responseMode": "onReceived",
+            "options": {"path": FORM_CHAY_PATH, "buttonLabel": "Chạy",
+                        "respondWithOptions": {"values": {"formSubmittedText":
+                            "Đã bắt đầu quét (khoảng 25 phút). Xong thì tải lại trang dashboard để xem dữ liệu mới."}}}},
+            webhookId="c2a3b4c5-6d7e-4f80-9a1b-chayquetkey01")
+        triggers = [t1]
+    else:
+        t1 = w.node("Chạy tay", "n8n-nodes-base.manualTrigger", 1, 0, 300)
+        t2 = w.node("Lịch hằng ngày 07:00 (chưa bật)", "n8n-nodes-base.scheduleTrigger", 1.2, 0, 480,
+                    {"rule": {"interval": [{"field": "days", "triggerAtHour": 7}]}})
+        triggers = [t1, t2]
+    dtk = doc_tu_khoa(w, 110, 560)
+    cfg = w.code("Cấu hình", 220, 380, js("cau_hinh.js"))
+    for t in triggers:
+        w.link(t, dtk)
+    w.link(dtk, cfg)
+    kho = doc_kho(w, 440, 380, cfg)
+    kw = w.code("Tách từ khoá", 880, 380,
+                "const c = $('Cấu hình').first().json;\nreturn c.tu_khoa.map((k) => ({ json: { keyword: k, country: c.country } }));")
+    w.link(kho, kw)
+    sa = w.node("SearchAPI: tìm ad", "n8n-nodes-base.httpRequest", 4.2, 1100, 380, {
+        "url": "https://www.searchapi.io/api/v1/search",
+        "authentication": "genericCredentialType", "genericAuthType": "httpBearerAuth",
+        "sendQuery": True,
+        "queryParameters": {"parameters": [
+            {"name": "engine", "value": "meta_ad_library"},
+            {"name": "q", "value": "={{ $json.keyword }}"},
+            {"name": "country", "value": "={{ $json.country }}"},
+            {"name": "active_status", "value": "active"},
+            {"name": "ad_type", "value": "all"},
+            {"name": "sort_by", "value": "={{ $('Cấu hình').first().json.sap_xep }}"},
+            {"name": "start_date", "value": "={{ $('Cấu hình').first().json.tu_ngay }}"}]},
+        "options": {"batching": {"batch": {"batchSize": 1, "batchInterval": 1000}}, "timeout": 90000,
+                    "pagination": {"pagination": {
+                        "paginationMode": "updateAParameterInEachRequest",
+                        "parameters": {"parameters": [{"type": "qs", "name": "next_page_token",
+                                                       "value": "={{ $response.body.pagination.next_page_token }}"}]},
+                        "paginationCompleteWhen": "other",
+                        "completeExpression": "={{ !($response.body.pagination && $response.body.pagination.next_page_token) }}",
+                        "limitPagesFetched": True,
+                        "maxRequests": "={{ $('Cấu hình').first().json.so_trang_toi_da }}",
+                        "requestInterval": 1000}}}},
+        credentials=CRED_SEARCHAPI, retryOnFail=True, maxTries=3, waitBetweenTries=5000)
+    w.link(kw, sa)
+    ch = w.code("Chuẩn hoá ad", 1320, 380, js("chuan_hoa_ad.js"))
+    w.link(sa, ch)
+    kh = w.code("Lọc ad tiếng Khmer", 1540, 380, js("loc_khmer.js"), alwaysOutputData=True)
+    w.link(ch, kh)
+    bo = w.code("Bỏ ad đã có trong kho", 1760, 380, js("bo_ad_da_co.js"), alwaysOutputData=True)
+    w.link(kh, bo)
+    lim = w.code("Giới hạn số ID (≤100)", 1980, 380, js("gioi_han.js"))
+    w.link(bo, lim)
 
-loop = w.node("Lặp từng ad (tuần tự)", "n8n-nodes-base.splitInBatches", 3, 2200, 380, {"options": {}})
-w.link(lim, loop)
-pup = w.node("Puppeteer: kiểm ID & Campuchia", "CUSTOM.puppeteer", 1, 2440, 560, {
-    "operation": "runCustomScript", "scriptCode": js("puppeteer_check.js"), "options": {"headless": True}})
-w.link(loop, pup, out=1)
-blk = w.node("Bị Meta chặn?", "n8n-nodes-base.if", 2.2, 2660, 560,
-             if_cond("c1", "={{ $json.blocked }}", "true", typ="boolean", single=True))
-w.link(pup, blk)
-okq = w.node("ID còn trên Ad Library?", "n8n-nodes-base.if", 2.2, 2880, 660,
-             if_cond("c2", "={{ $json.verify_status }}", "equals", "ok"))
-w.link(blk, okq, out=1)
-tp, da = tao_prompt_ai(w, 3100, 580)
-w.link(okq, tp, out=0)
-wait = w.node("Chờ 15 giây", "n8n-nodes-base.wait", 1.1, 3760, 740,
-              {"amount": "={{ ['bo_qua_do_bi_chan', 'khong_co_ad_moi'].includes($json.verify_status) ? 1 : 15 }}", "unit": "seconds"},
-              webhookId="5b0c1f6e-7a3d-4b51-9b0a-demo0000wait")
-w.link(da, wait); w.link(okq, wait, out=1); w.link(blk, wait, out=0)
-w.link(wait, loop)
+    loop = w.node("Lặp từng ad (tuần tự)", "n8n-nodes-base.splitInBatches", 3, 2200, 380, {"options": {}})
+    w.link(lim, loop)
+    pup = w.node("Puppeteer: kiểm ID & Campuchia", "CUSTOM.puppeteer", 1, 2440, 560, {
+        "operation": "runCustomScript", "scriptCode": js("puppeteer_check.js"), "options": {"headless": True}})
+    w.link(loop, pup, out=1)
+    blk = w.node("Bị Meta chặn?", "n8n-nodes-base.if", 2.2, 2660, 560,
+                 if_cond("c1", "={{ $json.blocked }}", "true", typ="boolean", single=True))
+    w.link(pup, blk)
+    okq = w.node("ID còn trên Ad Library?", "n8n-nodes-base.if", 2.2, 2880, 660,
+                 if_cond("c2", "={{ $json.verify_status }}", "equals", "ok"))
+    w.link(blk, okq, out=1)
+    tp, da = tao_prompt_ai(w, 3100, 580)
+    w.link(okq, tp, out=0)
+    wait = w.node("Chờ 15 giây", "n8n-nodes-base.wait", 1.1, 3760, 740,
+                  {"amount": "={{ ['bo_qua_do_bi_chan', 'khong_co_ad_moi'].includes($json.verify_status) ? 1 : 15 }}", "unit": "seconds"},
+                  webhookId="5b0c1f6e-7a3d-4b51-9b0a-demo0000wait")
+    w.link(da, wait); w.link(okq, wait, out=1); w.link(blk, wait, out=0)
+    w.link(wait, loop)
 
-# Ket qua: cac nhanh chay tu tren xuong (v1); nhanh "ket qua" o duoi cung vi co node Dung.
-kho_dashboard_sheets(w, loop, 2440, -700)
+    # Ket qua: cac nhanh chay tu tren xuong (v1); nhanh "ket qua" o duoi cung vi co node Dung.
+    kho_dashboard_sheets(w, loop, 2440, -700)
 
-cp = w.code("Chi phí lượt chạy", 2440, -160, js("chi_phi.js"))
-w.link(loop, cp, out=0)
-c3 = w.node("JSON chi phí", "n8n-nodes-base.convertToFile", 1.1, 2660, -160,
-            {"operation": "toJson", "mode": "once", "options": {"format": True}})
-w.link(cp, c3)
-w3 = w.write_file("Lưu chi_phi.json", 2880, -160, "=" + OUT + "chi_phi_" + TS + ".json"); w.link(c3, w3)
-nk = w.code("Nhật ký request", 2440, 0, js("nhat_ky.js"))
-w.link(loop, nk, out=0)
-c2 = w.to_csv("CSV nhật ký", 2660, 0); w.link(nk, c2)
-w2 = w.write_file("Lưu nhat_ky.csv", 2880, 0, "=" + OUT + "nhat_ky_" + TS + ".csv"); w.link(c2, w2)
-bk = w.code("Bảng kết quả", 2440, 160, js("bang_ket_qua.js"))
-w.link(loop, bk, out=0)
-c1 = w.to_csv("CSV kết quả", 2660, 160); w.link(bk, c1)
-w1 = w.write_file("Lưu ket_qua.csv", 2880, 160, "=" + OUT + "ket_qua_" + TS + ".csv"); w.link(c1, w1)
-bc = w.node("Lượt này bị chặn?", "n8n-nodes-base.if", 2.2, 3100, 160,
-            if_cond("c3", "={{ $('Chi phí lượt chạy').first().json.so_lieu.bi_chan }}", "gt", 0, typ="number"))
-w.link(w1, bc)
-stop = w.node("Dừng: gặp captcha / đăng nhập", "n8n-nodes-base.stopAndError", 1, 3320, 100, {
-    "errorMessage": "Meta chặn (captcha / trang đăng nhập). Đã ngừng kiểm các ad còn lại theo quy định và đã ghi đủ kết quả, nhật ký, chi phí, kho và dashboard. Không chạy lại ngay; đợi vài giờ."})
-w.link(bc, stop, out=0)
-# Vong lap tu khoa o CUOI luong (sau khi kho, dashboard, chi phi, ket qua da ghi): form cho nguoi chon lam execution "dang cho" toi 24 gio.
-vong_lap_tu_khoa(w, None, 3320, 520, "Gộp vào kho")
-w.link(bc, "Chấm điểm từ khoá", out=1)
+    cp = w.code("Chi phí lượt chạy", 2440, -160, js("chi_phi.js"))
+    w.link(loop, cp, out=0)
+    c3 = w.node("JSON chi phí", "n8n-nodes-base.convertToFile", 1.1, 2660, -160,
+                {"operation": "toJson", "mode": "once", "options": {"format": True}})
+    w.link(cp, c3)
+    w3 = w.write_file("Lưu chi_phi.json", 2880, -160, "=" + OUT + "chi_phi_" + TS + ".json"); w.link(c3, w3)
+    nk = w.code("Nhật ký request", 2440, 0, js("nhat_ky.js"))
+    w.link(loop, nk, out=0)
+    c2 = w.to_csv("CSV nhật ký", 2660, 0); w.link(nk, c2)
+    w2 = w.write_file("Lưu nhat_ky.csv", 2880, 0, "=" + OUT + "nhat_ky_" + TS + ".csv"); w.link(c2, w2)
+    bk = w.code("Bảng kết quả", 2440, 160, js("bang_ket_qua.js"))
+    w.link(loop, bk, out=0)
+    c1 = w.to_csv("CSV kết quả", 2660, 160); w.link(bk, c1)
+    w1 = w.write_file("Lưu ket_qua.csv", 2880, 160, "=" + OUT + "ket_qua_" + TS + ".csv"); w.link(c1, w1)
+    bc = w.node("Lượt này bị chặn?", "n8n-nodes-base.if", 2.2, 3100, 160,
+                if_cond("c3", "={{ $('Chi phí lượt chạy').first().json.so_lieu.bi_chan }}", "gt", 0, typ="number"))
+    w.link(w1, bc)
+    stop = w.node("Dừng: gặp captcha / đăng nhập", "n8n-nodes-base.stopAndError", 1, 3320, 100, {
+        "errorMessage": "Meta chặn (captcha / trang đăng nhập). Đã ngừng kiểm các ad còn lại theo quy định và đã ghi đủ kết quả, nhật ký, chi phí, kho và dashboard. Không chạy lại ngay; đợi vài giờ."})
+    w.link(bc, stop, out=0)
+    # Vong lap tu khoa o CUOI luong (sau khi kho, dashboard, chi phi, ket qua da ghi): form cho nguoi chon lam execution "dang cho" toi 24 gio.
+    vong_lap_tu_khoa(w, None, 3320, 520, "Gộp vào kho")
+    w.link(bc, "Chấm điểm từ khoá", out=1)
 
-w.note("## Meta Ads Intelligence – ad tiếng Khmer\n1. **SearchAPI** tìm ad MỚI theo từ khoá (country=KH, mới nhất trước)\n"
-       "2. **Lọc ad tiếng Khmer**, bỏ ad **đã có trong kho**\n"
-       "3. **Puppeteer** kiểm ID còn trên Ad Library + có phân phối ở Campuchia\n"
-       "4. **DeepSeek** phân loại nhóm sản phẩm, công dụng, thông điệp\n"
-       "5. Cập nhật **kho ad**, **dashboard HTML**, **Google Sheet**; ghi kết quả, nhật ký, chi phí",
-       -40, -260, 700, 300, color=4)
-w.note("### Giới hạn đã được pháp chế duyệt\n- Tuần tự từng ad, **≥ 15 giây** giữa 2 request Ad Library\n"
-       "- Tối đa **100 ID**/lượt (demo: 3)\n- Không đăng nhập, không vượt captcha\n"
-       "- **Gặp captcha / trang đăng nhập → dừng**, các ad còn lại không gửi request\n- Ghi nhật ký mọi request",
-       2180, 820, 560, 260, color=3)
-w.note("### Chưa đưa vào luồng tự động\nEngagement (like/share/view) chỉ lấy được ~22% ad (15/67 ở POC), "
-       "số liệu là của bài viết, không phải ad → chạy riêng hằng tuần cho ad nổi bật.",
-       3100, 860, 520, 180, color=6)
-w.note("### Google Sheet\nĐiền `google_sheet_id` trong node **Cấu hình** và tạo credential *Google Sheets OAuth2 API* "
-       "rồi gắn vào 4 node `Sheets: …`. Để trống thì nhánh này tự bỏ qua.", 3980, -560, 420, 180, color=5)
-w.dump("QoLqyIWCzfbxS9vb", "Demo – Meta Ads ad tiếng Khmer (mỹ phẩm, TPCN)", "demo_meta_ads_kh.json")
+    w.note("## Meta Ads Intelligence – ad tiếng Khmer\n1. **SearchAPI** tìm ad MỚI theo từ khoá (country=KH, mới nhất trước)\n"
+           "2. **Lọc ad tiếng Khmer**, bỏ ad **đã có trong kho**\n"
+           "3. **Puppeteer** kiểm ID còn trên Ad Library + có phân phối ở Campuchia\n"
+           "4. **DeepSeek** phân loại nhóm sản phẩm, công dụng, thông điệp\n"
+           "5. Cập nhật **kho ad**, **dashboard HTML**, **Google Sheet**; ghi kết quả, nhật ký, chi phí",
+           -40, -260, 700, 300, color=4)
+    w.note("### Giới hạn đã được pháp chế duyệt\n- Tuần tự từng ad, **≥ 15 giây** giữa 2 request Ad Library\n"
+           "- Tối đa **100 ID**/lượt (demo: 3)\n- Không đăng nhập, không vượt captcha\n"
+           "- **Gặp captcha / trang đăng nhập → dừng**, các ad còn lại không gửi request\n- Ghi nhật ký mọi request",
+           2180, 820, 560, 260, color=3)
+    w.note("### Chưa đưa vào luồng tự động\nEngagement (like/share/view) chỉ lấy được ~22% ad (15/67 ở POC), "
+           "số liệu là của bài viết, không phải ad → chạy riêng hằng tuần cho ad nổi bật.",
+           3100, 860, 520, 180, color=6)
+    w.note("### Google Sheet\nĐiền `google_sheet_id` trong node **Cấu hình** và tạo credential *Google Sheets OAuth2 API* "
+           "rồi gắn vào 4 node `Sheets: …`. Để trống thì nhánh này tự bỏ qua.", 3980, -560, 420, 180, color=5)
+    if form_key:
+        dung_key_tu_form(w)
+        w.dump(WF_CHAY_QUET, "Chạy quét (nhập API key, từ dashboard)", "chay_quet_nhap_key.json", khong_luu_du_lieu=True)
+    else:
+        w.dump("QoLqyIWCzfbxS9vb", "Demo – Meta Ads ad tiếng Khmer (mỹ phẩm, TPCN)", "demo_meta_ads_kh.json")
+
+
+build_demo()
+build_demo(form_key=True)
 
 
 # =================== 2. WORKFLOW NAP DU LIEU POC ===================
