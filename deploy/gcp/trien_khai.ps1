@@ -28,9 +28,10 @@ if ($LASTEXITCODE) { throw "Khong bat duoc Compute API" }
 Write-Host "== 2. Tao VM (neu chua co)"
 $co = gcloud compute instances list --filter="name=$Vm" --format="value(name)"
 if (-not $co) {
+  $startup = Join-Path $PSScriptRoot "cai_docker.sh"
   gcloud compute instances create $Vm --zone=$Zone --machine-type=$MachineType `
     --image-family=debian-12 --image-project=debian-cloud --boot-disk-size=30GB --boot-disk-type=pd-balanced `
-    --metadata-from-file=startup-script=(Join-Path $PSScriptRoot "cai_docker.sh")
+    "--metadata-from-file=startup-script=$startup"
   if ($LASTEXITCODE) { throw "Khong tao duoc VM" }
   Write-Host "Cho VM khoi dong..."
   Start-Sleep 60
@@ -51,7 +52,7 @@ Copy-Item .env (Join-Path $tmp "env")
 Pop-Location
 
 Write-Host "== 5. Chep len VM va khoi dong"
-gcloud compute scp (Join-Path $tmp "n8n_data.tgz") (Join-Path $tmp "output.tgz") (Join-Path $tmp "env") "${Vm}:~/" --zone=$Zone --quiet --strict-host-key-checking=no
+gcloud compute scp (Join-Path $tmp "n8n_data.tgz") (Join-Path $tmp "output.tgz") (Join-Path $tmp "env") "${Vm}:/tmp/" --zone=$Zone --quiet --strict-host-key-checking=no
 if ($LASTEXITCODE) { throw "Khong chep duoc du lieu len VM" }
 Chay-TrenVm "bash autoads/deploy/gcp/khoi_phuc.sh"
 Remove-Item -Recurse -Force $tmp
