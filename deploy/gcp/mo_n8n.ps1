@@ -4,4 +4,5 @@
 param([string]$Zone = "asia-southeast1-b", [string]$Vm = "autoads-n8n", [int]$Port = 5679)
 Write-Host "n8n:            http://localhost:$Port"
 Write-Host "Form tu khoa:   http://localhost:$Port/form/chon-tu-khoa"
-gcloud compute ssh $Vm --zone=$Zone --quiet --strict-host-key-checking=no -- -N -L "${Port}:localhost:5678"
+# PowerShell nuot dau "--" khi goi gcloud.ps1 -> truyen co SSH bang --ssh-flag
+gcloud compute ssh $Vm --zone=$Zone --quiet --strict-host-key-checking=no "--ssh-flag=-N" "--ssh-flag=-L ${Port}:localhost:5678"
