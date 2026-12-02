@@ -305,7 +305,10 @@ powershell -ExecutionPolicy Bypass -File deploy\gcp\mo_n8n.ps1                  
 **Mở public qua tên miền** (đang dùng: **https://n8n.ogfs.asia**, đi qua Cloudflare):
 
 1. IP tĩnh của VM: `34.87.103.137` (`autoads-n8n-ip`). Bản ghi A của tên miền trỏ về IP này.
-2. VM gắn tag `http-server`, `https-server` (mở cổng 80/443). Caddy (`n8n/caddy/Caddyfile`) tự lấy chứng chỉ Let's Encrypt và chuyển tiếp vào n8n.
+2. VM gắn tag `http-server`, `https-server` (mở cổng 80/443). Caddy (`n8n/caddy/Caddyfile`) tự lấy chứng chỉ Let's Encrypt.
+   - `https://n8n.ogfs.asia/` (và `/dashboard`): **dashboard 360 mới nhất**, không cần đăng nhập. Góc phải có nút **⚙ n8n** (vào editor, cần đăng nhập) và **☑ Chọn từ khoá** (form, cần mật khẩu Basic Auth). Hai nút chỉ hiện khi mở qua web, không hiện khi mở file HTML trên máy.
+   - Mọi đường dẫn khác chuyển vào n8n. Trang gắn `noindex`, `robots.txt` chặn máy tìm kiếm.
+   - Key API nằm trong credential của n8n (mã hoá bằng `N8N_ENCRYPTION_KEY`), không có trong workflow, dashboard hay repo; API của n8n trả 401 khi chưa đăng nhập.
 3. Trên VM: `bash autoads/deploy/gcp/mo_public.sh n8n.ogfs.asia`. Script ghi tên miền vào `.env`, dựng lại workflow với link form public và **bắt đăng nhập form**, rồi bật n8n + Caddy.
 4. Việc người quản trị tự làm trong n8n: bật xác thực 2 lớp cho tài khoản owner; tạo credential **Basic Auth** (tên + mật khẩu cho form), gắn vào node "Mở form chọn từ khoá" của workflow "Form chọn từ khoá", rồi bật workflow. Chưa gắn thì form tắt (404).
 
