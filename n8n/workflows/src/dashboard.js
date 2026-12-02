@@ -83,6 +83,7 @@ header{flex-direction:column;padding:14px 14px 10px;gap:10px}h1{font-size:18px;l
 table{min-width:560px}th,td{padding:6px 7px}.tbl-wrap{max-height:70vh}
 th:first-child,td:first-child{position:sticky;left:0;background:var(--card);z-index:2;min-width:130px;max-width:170px;box-shadow:1px 0 0 var(--line)}th:first-child{z-index:3}
 table.mx{min-width:0}.msg{max-width:220px}
+.card:has(table:not(.mx))::before{content:"⇆ Vuốt ngang bảng để xem thêm cột";display:block;font-size:11px;color:var(--muted);margin:-2px 0 6px}
 .sec-h{gap:10px;margin:12px 0}.sec-n{padding:5px 6px}.tab{font-size:12px;padding:5px 9px}
 select,input{max-width:100%}.q input{width:100%}
 }
