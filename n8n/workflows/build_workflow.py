@@ -153,7 +153,9 @@ def doc_tu_khoa(w, x, y):
 
 
 FORM_TU_KHOA_PATH = "chon-tu-khoa"
-FORM_TU_KHOA_URL = "http://localhost:5678/form/" + FORM_TU_KHOA_PATH
+# Ban tren server: N8N_PUBLIC_URL=https://n8n.ogfs.asia N8N_FORM_AUTH=1 python build_workflow.py
+FORM_TU_KHOA_URL = os.environ.get("N8N_PUBLIC_URL", "http://localhost:5678").rstrip("/") + "/form/" + FORM_TU_KHOA_PATH
+FORM_AUTH = os.environ.get("N8N_FORM_AUTH") == "1"   # form public -> bat buoc dang nhap (credential Basic Auth tao trong n8n)
 WF_FORM_TU_KHOA = "formChonTuKhoa1"
 
 
@@ -503,7 +505,8 @@ ft = w.node("Mở form chọn từ khoá", "n8n-nodes-base.formTrigger", 2.2, 0,
     "formTitle": "Chọn từ khoá cho lượt quét sau",
     "formDescription": "Bấm Tiếp tục để xem đề xuất mới nhất của máy và tick chọn từ khoá.",
     "formFields": {"values": [{"fieldLabel": "Người chọn", "placeholder": "tên của bạn (tuỳ chọn)", "requiredField": False}]},
-    "responseMode": "onReceived", "options": {"path": FORM_TU_KHOA_PATH, "buttonLabel": "Tiếp tục"}},
+    "responseMode": "onReceived", "options": {"path": FORM_TU_KHOA_PATH, "buttonLabel": "Tiếp tục"},
+    **({"authentication": "basicAuth"} if FORM_AUTH else {})},
     webhookId="b1f2c3d4-5e6f-4a7b-8c9d-chontukhoa01")
 r1 = w.node("Đọc đề xuất mới nhất", "n8n-nodes-base.readWriteFile", 1, 220, 200,
             {"operation": "read", "fileSelector": TU_KHOA_DIR + "de_xuat_moi_nhat.json", "options": {}},

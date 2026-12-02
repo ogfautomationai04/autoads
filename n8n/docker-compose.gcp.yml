@@ -1,6 +1,6 @@
 # Ban chay tren VM Google Cloud (xem deploy/gcp/). Khac ban may ban:
 # - khong mount evidence/ va bi_mat/ (phien dang nhap FB khong dua len cloud)
-# - cong 5678 chi mo trong VM; vao n8n qua duong ham SSH (deploy/gcp/mo_n8n.ps1), khong mo ra internet
+# - Caddy mo HTTPS cho ten mien N8N_DOMAIN (.env); n8n van mo 127.0.0.1:5678 cho duong ham SSH
 services:
   n8n:
     image: n8n-nodes-puppeteer
@@ -12,7 +12,12 @@ services:
       - GENERIC_TIMEZONE=Asia/Phnom_Penh
       - TZ=Asia/Phnom_Penh
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}   # phai trung key tren may ban, neu khong credential khong giai ma duoc
-      - N8N_SECURE_COOKIE=false                    # vao qua http://localhost (duong ham SSH)
+      - N8N_HOST=${N8N_DOMAIN}
+      - N8N_PROTOCOL=https
+      - N8N_EDITOR_BASE_URL=https://${N8N_DOMAIN}/
+      - WEBHOOK_URL=https://${N8N_DOMAIN}/
+      - N8N_PROXY_HOPS=1                           # sau Caddy
+      - N8N_SECURE_COOKIE=false                    # de van dang nhap duoc qua duong ham http://localhost; tren mang ngoai luon la https
       - N8N_RUNNERS_ENABLED=true
       - N8N_DIAGNOSTICS_ENABLED=false
       - N8N_PERSONALIZATION_ENABLED=false
@@ -24,6 +29,24 @@ services:
       - ./workflows:/home/node/.n8n-files/workflows:ro
     shm_size: "1gb"
 
+  caddy:
+    image: caddy:2.10.2
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - N8N_DOMAIN=${N8N_DOMAIN}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - n8n
+
 volumes:
   n8n_data:
     name: n8n_n8n_data      # cung ten volume voi may ban de khoi phuc ban sao
+  caddy_data:
+  caddy_config:
