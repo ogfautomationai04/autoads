@@ -302,6 +302,13 @@ powershell -ExecutionPolicy Bypass -File deploy\gcp\trien_khai.ps1 -Project <pro
 powershell -ExecutionPolicy Bypass -File deploy\gcp\mo_n8n.ps1                             # mở http://localhost:5679
 ```
 
+**Mở public qua tên miền** (đang dùng: **https://n8n.ogfs.asia**, đi qua Cloudflare):
+
+1. IP tĩnh của VM: `34.87.103.137` (`autoads-n8n-ip`). Bản ghi A của tên miền trỏ về IP này.
+2. VM gắn tag `http-server`, `https-server` (mở cổng 80/443). Caddy (`n8n/caddy/Caddyfile`) tự lấy chứng chỉ Let's Encrypt và chuyển tiếp vào n8n.
+3. Trên VM: `bash autoads/deploy/gcp/mo_public.sh n8n.ogfs.asia`. Script ghi tên miền vào `.env`, dựng lại workflow với link form public và **bắt đăng nhập form**, rồi bật n8n + Caddy.
+4. Việc người quản trị tự làm trong n8n: bật xác thực 2 lớp cho tài khoản owner; tạo credential **Basic Auth** (tên + mật khẩu cho form), gắn vào node "Mở form chọn từ khoá" của workflow "Form chọn từ khoá", rồi bật workflow. Chưa gắn thì form tắt (404).
+
 Script chạy lại được: VM đã có thì bỏ qua bước tạo, chỉ cập nhật code và chép lại dữ liệu. Tắt / bật VM: `gcloud compute instances stop|start autoads-n8n --zone=asia-southeast1-b`.
 
 ---
