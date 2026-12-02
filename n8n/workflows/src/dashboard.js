@@ -18,7 +18,7 @@ const html = `<!doctype html>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Khmer","Khmer OS",sans-serif}
 header{padding:20px 20px 12px;border-bottom:1px solid var(--line);background:var(--card);display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-.theme{flex:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--fg2);background:var(--bg)}.theme:hover{border-color:var(--accent);color:var(--fg)}h1{font-size:21px;margin:0 0 4px;letter-spacing:-.01em}.sub{color:var(--muted);font-size:13px}
+.theme{flex:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--fg2);background:var(--bg)}.theme:hover{border-color:var(--accent);color:var(--fg)}a.theme{text-decoration:none;cursor:pointer}.hd-act{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}h1{font-size:21px;margin:0 0 4px;letter-spacing:-.01em}.sub{color:var(--muted);font-size:13px}
 .muted{color:var(--muted)}.cov{font-size:12px;color:var(--muted);margin:8px 0 4px}.cov code{font-size:11px}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .lk{color:var(--accent);font-weight:600}.lk:hover{text-decoration:underline}
@@ -78,7 +78,9 @@ footer{padding:0 20px 32px;font-size:12px;color:var(--muted)}
 </style></head><body>
 <header><div><h1>Meta Ads Intelligence 360° – Campuchia (mỹ phẩm & TPCN)</h1>
 <div class="sub">Cập nhật ${vn(C.hom_nay || T.hom_nay)} · Dữ liệu ad đang chạy tới ${vn(C.ngay_moc || T.ngay_moc)} · ${D.length} ad mỹ phẩm / TPCN (trên ${C.so_ad_kho ?? '—'} ad tiếng Khmer trong kho) · Nguồn: Meta Ad Library (SearchAPI), lọc tiếng Khmer, phân loại bằng AI${C.lech_nganh ? ' · ' + C.lech_nganh + ' ad AI xếp khác ngành ban đầu' : ''}</div></div>
-<button type="button" class="theme" id="doi-giao-dien" aria-label="Đổi giao diện sáng / tối"></button></header>
+<div class="hd-act"><a class="theme" id="link-form" href="/form/chon-tu-khoa" hidden>☑ Chọn từ khoá</a><a class="theme" id="link-n8n" href="/home/workflows" hidden>⚙ n8n</a>
+<button type="button" class="theme" id="doi-giao-dien" aria-label="Đổi giao diện sáng / tối"></button></div></header>
+<script>if(/^https?:$/.test(location.protocol)){document.getElementById("link-n8n").hidden=false;document.getElementById("link-form").hidden=false;}</script>
 <div id="app"><p class="muted" style="padding:20px">Đang tải… (cần bật JavaScript)</p></div>
 <footer><b>Cách đọc:</b> số ad là số quảng cáo <b>quan sát được</b> trên Meta Ad Library, không phải doanh số hay chi tiêu (Meta không công bố reach / chi tiêu cho ad thương mại ở Campuchia).
 Category, subcategory, nhu cầu, USP, angle, hook, giá do AI đọc từ caption, <b>chưa có người duyệt</b>. N/A = không có dữ liệu.</footer>

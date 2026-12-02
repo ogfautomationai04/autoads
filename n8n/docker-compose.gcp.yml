@@ -40,6 +40,7 @@ services:
       - N8N_DOMAIN=${N8N_DOMAIN}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./output/dashboard:/srv/dashboard:ro     # trang chu = dashboard moi nhat
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

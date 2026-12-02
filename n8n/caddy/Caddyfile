@@ -1,4 +1,6 @@
 # Caddy truoc n8n tren VM. Ten mien lay tu bien N8N_DOMAIN trong .env (vi du n8n.ogfs.asia).
+# - "/" va "/dashboard": dashboard 360 moi nhat (file tinh, n8n ghi ra output/dashboard/)
+# - moi duong dan khac: n8n (editor o /home/workflows, form o /form/..., webhook o /webhook/...)
 # Ten mien di qua Cloudflare proxy nen:
 # - phuc vu ca HTTPS (chung chi Let's Encrypt, Caddy tu lay) va HTTP (cho che do SSL "Flexible" cua Cloudflare)
 # - tin header X-Forwarded-* chi tu dai IP cua Cloudflare
@@ -12,5 +14,23 @@
 
 {$N8N_DOMAIN}, http://{$N8N_DOMAIN} {
 	encode gzip
-	reverse_proxy n8n:5678
+	header X-Robots-Tag "noindex, nofollow"
+
+	@dashboard path / /dashboard /dashboard/
+	handle @dashboard {
+		root * /srv/dashboard
+		rewrite * /dashboard_moi_nhat.html
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+" 200
+	}
+
+	handle {
+		reverse_proxy n8n:5678
+	}
 }
