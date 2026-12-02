@@ -74,11 +74,23 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 footer{padding:0 20px 32px;font-size:12px;color:var(--muted)}
 @media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:900px){#app{grid-template-columns:1fr}.side{position:static;max-height:260px;border-right:0;border-bottom:1px solid var(--line)}.main{padding:12px 12px 40px}.stick{margin:-12px -12px 8px;padding:0 12px}}
+.m-only{display:none}
+@media (max-width:900px){
+header{flex-direction:column;padding:14px 14px 10px;gap:10px}h1{font-size:18px;line-height:1.3}.sub{font-size:12px;line-height:1.45}
+.hd-act{justify-content:flex-start;width:100%}.theme{padding:6px 11px}.m-only{display:inline-block}
+.side{display:none}#app.mo-side .side{display:block;max-height:none}
+.card,.kpi{padding:12px;border-radius:10px}.card{overflow-x:auto}.grid2{grid-template-columns:1fr;gap:12px}
+table{min-width:560px}th,td{padding:6px 7px}.tbl-wrap{max-height:70vh}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--card);z-index:2;min-width:130px;max-width:170px;box-shadow:1px 0 0 var(--line)}th:first-child{z-index:3}
+table.mx{min-width:0}.msg{max-width:220px}
+.sec-h{gap:10px;margin:12px 0}.sec-n{padding:5px 6px}.tab{font-size:12px;padding:5px 9px}
+select,input{max-width:100%}.q input{width:100%}
+}
 @media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.bar-row{grid-template-columns:96px 1fr 70px}.bar-val .muted{display:none}.grid2,.kw-grid{grid-template-columns:1fr}.kw-row,.pi{grid-template-columns:1fr}.hero-v{font-size:32px}h2{font-size:17px}}
 </style></head><body>
 <header><div><h1>Meta Ads Intelligence 360° – Campuchia (mỹ phẩm & TPCN)</h1>
 <div class="sub">Cập nhật ${vn(C.hom_nay || T.hom_nay)} · Dữ liệu ad đang chạy tới ${vn(C.ngay_moc || T.ngay_moc)} · ${D.length} ad mỹ phẩm / TPCN (trên ${C.so_ad_kho ?? '—'} ad tiếng Khmer trong kho) · Nguồn: Meta Ad Library (SearchAPI), lọc tiếng Khmer, phân loại bằng AI${C.lech_nganh ? ' · ' + C.lech_nganh + ' ad AI xếp khác ngành ban đầu' : ''}</div></div>
-<div class="hd-act"><a class="theme" id="link-chay" href="/form/chay-quet" target="_blank" rel="noopener" hidden>▶ Chạy quét</a><a class="theme" id="link-form" href="/form/chon-tu-khoa" hidden>☑ Chọn từ khoá</a><a class="theme" id="link-n8n" href="/home/workflows" hidden>⚙ n8n</a>
+<div class="hd-act"><button type="button" class="theme m-only" id="mo-nganh" aria-expanded="false">☰ Lọc theo ngành</button><a class="theme" id="link-chay" href="/form/chay-quet" target="_blank" rel="noopener" hidden>▶ Chạy quét</a><a class="theme" id="link-form" href="/form/chon-tu-khoa" hidden>☑ Chọn từ khoá</a><a class="theme" id="link-n8n" href="/home/workflows" hidden>⚙ n8n</a>
 <button type="button" class="theme" id="doi-giao-dien" aria-label="Đổi giao diện sáng / tối"></button></div></header>
 <script>if(/^https?:$/.test(location.protocol)){document.getElementById("link-n8n").hidden=false;document.getElementById("link-form").hidden=false;document.getElementById("link-chay").hidden=false;}</script>
 <div id="app"><p class="muted" style="padding:20px">Đang tải… (cần bật JavaScript)</p></div>
@@ -90,5 +102,10 @@ function sang(){return h.getAttribute("data-theme")==="light";}
 function nhan(){b.textContent=sang()?"☾ Giao diện tối":"☀ Giao diện sáng";}
 b.onclick=function(){var t=sang()?"dark":"light";h.setAttribute("data-theme",t);try{localStorage.setItem("giao_dien",t)}catch(e){}nhan();};nhan();})();</script>
 <script>${APP}</script>
+<script>(function(){var a=document.getElementById("app"),b=document.getElementById("mo-nganh");
+function dat(mo){a.classList.toggle("mo-side",mo);b.setAttribute("aria-expanded",mo?"true":"false");b.textContent=mo?"✕ Đóng lọc ngành":"☰ Lọc theo ngành";}
+b.onclick=function(){var mo=!a.classList.contains("mo-side");dat(mo);if(mo)a.scrollIntoView({behavior:"smooth"});};
+/* dien thoai: chon xong mot nhanh thi dong bang loc */
+a.addEventListener("click",function(e){if(window.innerWidth<=900&&e.target.closest(".side .tn,.side .root"))setTimeout(function(){dat(false);},50);});})();</script>
 </body></html>`;
 return [{ json: { html, ten_file: 'dashboard_' + (C.hom_nay || T.hom_nay) + '.html' } }];
