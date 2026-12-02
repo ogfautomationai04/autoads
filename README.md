@@ -289,6 +289,21 @@ docker exec n8n n8n publish:workflow --id=formChonTuKhoa1     # bật form chọ
 
 Tắt n8n: `docker compose stop`. Sao lưu: volume `n8n_data` và file `.env`.
 
+### 4.1 Chạy trên Google Cloud (Compute Engine)
+
+Chuyển nguyên bản đang chạy trên máy (workflow, credential, tài khoản n8n, kho ad, từ khoá) lên một VM.
+
+- **VM:** `e2-medium` (2 vCPU, 4 GB RAM), Debian 12, đĩa 30 GB, vùng `asia-southeast1` (Singapore). Ước tính khoảng **$30–35/tháng** khi chạy liên tục; tắt VM khi không dùng thì chỉ trả tiền đĩa (khoảng $3/tháng).
+- **Bảo mật:** n8n chỉ mở trong VM (cổng 127.0.0.1:5678), không mở cổng ra internet. Vào n8n qua đường hầm SSH của `gcloud`. Thư mục `bi_mat/` (phiên Facebook) và `evidence/` không được đưa lên.
+- **Cần trước:** cài [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), chạy `gcloud auth login`, có project đã bật billing, Docker Desktop đang chạy trên máy.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\gcp\trien_khai.ps1 -Project <project-id>   # tạo VM, build image, chép dữ liệu
+powershell -ExecutionPolicy Bypass -File deploy\gcp\mo_n8n.ps1                             # mở http://localhost:5679
+```
+
+Script chạy lại được: VM đã có thì bỏ qua bước tạo, chỉ cập nhật code và chép lại dữ liệu. Tắt / bật VM: `gcloud compute instances stop|start autoads-n8n --zone=asia-southeast1-b`.
+
 ---
 
 ## 5. Giới hạn vận hành (đã được pháp chế duyệt)
