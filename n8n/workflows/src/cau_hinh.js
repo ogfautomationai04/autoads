@@ -14,6 +14,33 @@ try {
     if (Array.isArray(ds) && ds.length) { tuKhoa = ds.map(String).filter(Boolean).slice(0, 30); nguonTuKhoa = 'file_chon:' + ((Array.isArray(d) ? d[0] : d).nguon || ''); }
   }
 } catch (e) { /* giu danh sach build */ }
+// AI: mac dinh relay vilao. Workflow "Chay quet (nhap key)" cho nguoi chay chon base URL + model tren form
+// (node 'Enter API keys to run', trung FORM_KEY_NODE trong build_workflow.py). Key KHONG dua vao day.
+let aiBase = 'https://api.vilao.ai/v1', aiModel = 'deepseek-v4.1-flash', aiNguon = 'cau_hinh', aiCanhBao = '';
+const urlAnToan = (u) => {   // chi https, ten mien that: chan localhost, IP, mang noi bo (tranh server goi vao dich vu noi bo kem key)
+  try {
+    const x = new URL(u), h = x.hostname.toLowerCase();
+    return x.protocol === 'https:' && h.includes('.') && !/^[\d.]+$/.test(h) && !h.includes(':') && h !== 'localhost' &&
+      !/\.(local|internal|localhost|lan|home|corp)$/.test(h) && !x.username && !x.password;
+  } catch (e) { return false; }
+};
+let f = null;
+try { f = $('Enter API keys to run').first().json; } catch (e) { /* khong chay tu form -> giu mac dinh */ }
+if (f) {
+  const chon = String(f['AI base URL'] || '');
+  let base = chon.includes('api.deepseek.com') ? 'https://api.deepseek.com'
+    : chon.startsWith('Custom') ? String(f['Custom AI base URL'] || '').trim() : aiBase;
+  base = base.replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+  const chonModel = String(f['AI model'] || '').split(' — ')[0].trim();   // nhan dropdown: "ten — mo ta"
+  const model = chonModel === 'Custom' ? String(f['Custom AI model'] || '').trim()
+    : chonModel === 'Auto' || !chonModel ? '' : chonModel;
+  if (chonModel === 'Custom' && !model) throw new Error('AI model is "Custom" but no model name was entered. Run stopped.');
+  // URL sai -> DUNG ngay (khong roi ve relay mac dinh, vi nhu vay key se bi gui toi nha cung cap nguoi chay khong chon)
+  if (!urlAnToan(base)) throw new Error('AI base URL is invalid: use https:// with a public domain name (no IP, localhost or internal host). Run stopped, nothing was sent.');
+  aiBase = base; aiNguon = 'form';
+  if (model && !/^[\w.:\/-]{1,80}$/.test(model)) throw new Error('AI model name is invalid. Run stopped.');
+  aiModel = model || (aiBase === 'https://api.deepseek.com' ? 'deepseek-chat' : aiModel);
+}
 return [{
   json: {
     tu_khoa: tuKhoa,
@@ -57,8 +84,10 @@ return [{
     },
     // AI: relay api.vilao.ai (giong lan chay POC 20/11). Doi sang API chinh thuc:
     //   ai_base_url: 'https://api.deepseek.com', ai_model: 'deepseek-flash', ai_tat_thinking: true
-    ai_base_url: 'https://api.vilao.ai/v1',
-    ai_model: 'deepseek-v4.1-flash',
+    ai_base_url: aiBase,
+    ai_model: aiModel,
+    ai_nguon: aiNguon,             // 'form' = nguoi chay chon tren form chay quet
+    ai_canh_bao: aiCanhBao,
     ai_tat_thinking: false,        // relay chua kiem tham so 'thinking' -> khong gui
 
     // Gia (USD). searchapi.io/pricing (doc 25/11/2026): ban theo GOI thang; don gia $4/1.000 o goi Developer.

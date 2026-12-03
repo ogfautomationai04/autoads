@@ -172,8 +172,15 @@ KHONG_KEY = os.environ.get("N8N_KHONG_KEY") == "1"   # server khong luu key (n8n
 # Chay quet tu dashboard: nguoi chay nhap key vao form, key khong luu thanh credential
 WF_CHAY_QUET = "chayQuetNhapKey1"
 FORM_CHAY_PATH = "chay-quet"
-FORM_KEY_NODE = "Nhập API key để chạy"
-KEY_THEO_CRED = {"searchapi": "SearchAPI key", "deepseek": "DeepSeek key"}
+FORM_KEY_NODE = "Enter API keys to run"   # src/cau_hinh.js doc base URL / model tu node nay (cung ten)
+KEY_THEO_CRED = {"searchapi": "SearchAPI key", "deepseek": "AI API key"}
+AI_BASE_LUA_CHON = ["Relay api.vilao.ai/v1 (default)", "DeepSeek official (api.deepseek.com)", "Custom (enter below)"]
+# Ten model nam truoc dau " — " (cau_hinh.js cat lay phan nay)
+AI_MODEL_LUA_CHON = ["Auto — best default for the selected base URL",
+                     "deepseek-v4.1-flash — relay default, fast and cheap",
+                     "deepseek-chat — DeepSeek official, general",
+                     "deepseek-reasoner — DeepSeek official, slower, more tokens",
+                     "Custom — enter below"]
 
 
 def dung_key_tu_form(w):
@@ -292,16 +299,24 @@ def build_demo(form_key=False):
     w = WF()
     if form_key:
         t1 = w.node(FORM_KEY_NODE, "n8n-nodes-base.formTrigger", 2.2, 0, 380, {
-            "formTitle": "Chạy quét quảng cáo",
-            "formDescription": "Nhập API key của bạn để chạy toàn bộ luồng: tìm ad (SearchAPI) → kiểm ID → AI phân loại → kho → dashboard → đề xuất từ khoá. "
-                               "Key chỉ dùng trong lượt này, KHÔNG được lưu. Một lượt khoảng 25 phút; không bấm chạy lần 2 khi lượt trước chưa xong.",
+            "formTitle": "Run ad scan",
+            "formDescription": "Enter your API keys to run the full pipeline: find ads (SearchAPI) → check ad IDs → AI classification → ad store → dashboard → keyword suggestions. "
+                               "Keys are used for this run only and are NOT stored. One run takes about 25 minutes; do not start a second run before the first one finishes.",
             "formFields": {"values": [
                 {"fieldLabel": "SearchAPI key", "fieldType": "password", "requiredField": True},
-                {"fieldLabel": "DeepSeek key", "fieldType": "password", "requiredField": True}]},
+                {"fieldLabel": "AI API key", "fieldType": "password", "requiredField": True},
+                {"fieldLabel": "AI base URL", "fieldType": "dropdown", "requiredField": True,
+                 "fieldOptions": {"values": [{"option": o} for o in AI_BASE_LUA_CHON]}},
+                {"fieldLabel": "Custom AI base URL", "placeholder": "https://your-provider.example/v1 (only for Custom, https only)",
+                 "requiredField": False},
+                {"fieldLabel": "AI model", "fieldType": "dropdown", "requiredField": True,
+                 "fieldOptions": {"values": [{"option": o} for o in AI_MODEL_LUA_CHON]}},
+                {"fieldLabel": "Custom AI model", "placeholder": "e.g. deepseek/deepseek-chat (only for Custom)",
+                 "requiredField": False}]},
             "responseMode": "onReceived",
-            "options": {"path": FORM_CHAY_PATH, "buttonLabel": "Chạy",
+            "options": {"path": FORM_CHAY_PATH, "buttonLabel": "Run",
                         "respondWithOptions": {"values": {"formSubmittedText":
-                            "Đã bắt đầu quét (khoảng 25 phút). Xong thì tải lại trang dashboard để xem dữ liệu mới."}}}},
+                            "Scan started (about 25 minutes). Reload the dashboard afterwards to see the new data."}}}},
             webhookId="c2a3b4c5-6d7e-4f80-9a1b-chayquetkey01")
         triggers = [t1]
     else:
