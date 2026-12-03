@@ -8,7 +8,7 @@ Mọi thứ chạy trên **n8n** trong Docker trên máy nội bộ (`127.0.0.1:
 
 Chụp từ bản chạy thật ngày 28/11/2026 (kho 468 ad, 327 ad thuộc ngành), theo thứ tự các trang của dashboard. Dữ liệu ad lấy từ Meta Ad Library công khai.
 
-**01 · Executive Overview:** số liệu chính, nhận định tự sinh từ số liệu, cây lọc Ngành → Subcategory bên trái. Chọn một nhánh thì mọi trang tính lại cho nhánh đó.
+**01 · Executive Overview:** số liệu chính, nhận định tự sinh từ số liệu, cây lọc Ngành → Subcategory bên trái. Chọn một nhánh thì mọi trang tính lại cho nhánh đó. Góc phải có các nút **▶ Chạy quét**, **☑ Chọn từ khoá**, **⚙ n8n** (hiện khi mở qua web, ví dụ https://n8n.ogfs.asia) và nút đổi giao diện sáng/tối. Ảnh này chụp ngày 03/12/2026.
 
 ![Dashboard – Executive Overview](docs/anh/01_tong_quan.png)
 
@@ -51,6 +51,18 @@ Chụp từ bản chạy thật ngày 28/11/2026 (kho 468 ad, 327 ad thuộc ng�
 **Form chọn từ khoá** (http://localhost:5678/form/chon-tu-khoa): mỗi từ có nghĩa tiếng Việt, điểm và số ad phù hợp. Ô tick sẵn là danh sách đang dùng. Mục "Từ khoá chung mới" là các từ máy tìm được trong nội dung ad.
 
 <img src="docs/anh/05_form_chon_tu_khoa.png" alt="Form chọn từ khoá" width="560">
+
+**Form Chạy quét** (nút ▶ Chạy quét, `/form/chay-quet`, tiếng Anh): người chạy nhập SearchAPI key và AI API key (không lưu trên server), chọn AI base URL (relay / DeepSeek chính thức / tuỳ chọn) và AI model (Auto / chọn sẵn / tuỳ chọn). URL không phải https tên miền công khai thì lượt chạy dừng, không gửi key.
+
+<img src="docs/anh/12_form_chay_quet.png" alt="Form Run ad scan" width="560">
+
+**Giao diện điện thoại** (màn hình 390px): header xếp dọc, nút **☰ Lọc theo ngành** mở cây lọc, bảng cuộn ngang với cột đầu cố định.
+
+<p>
+<img src="docs/anh/13_mobile_dau_trang.png" alt="Mobile – đầu trang" width="260">
+<img src="docs/anh/14_mobile_loc_nganh.png" alt="Mobile – lọc theo ngành" width="260">
+<img src="docs/anh/15_mobile_bang.png" alt="Mobile – bảng cuộn ngang" width="260">
+</p>
 
 ---
 
